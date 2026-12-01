@@ -1,6 +1,7 @@
 import Map "mo:core/Map";
 import Principal "mo:core/Principal";
 import Queue "mo:core/Queue";
+import Set "mo:core/Set";
 
 module {
   type OldActor = {};
@@ -31,9 +32,23 @@ module {
 
   type NewActor = {
     miners : Map.Map<MinerKey, Miner>;
+    admins : Set.Set<Principal>;
+    pausedMiners : Set.Set<MinerKey>;
+    control : {
+      var ownerRecorded : Bool;
+      var canisterPaused : Bool;
+    };
   };
 
   public func migration(_old : OldActor) : NewActor {
-    { miners = Map.empty() };
+    {
+      miners = Map.empty();
+      admins = Set.empty();
+      pausedMiners = Set.empty();
+      control = {
+        var ownerRecorded = false;
+        var canisterPaused = false;
+      };
+    };
   };
 };

@@ -1,3 +1,4 @@
+import type { Principal } from '@icp-sdk/core/principal';
 import { PocketIc, type Actor } from '@dfinity/pic';
 import { idlFactory, type _SERVICE, type Report } from './declarations/persepolis_app.did';
 import { latestCanisterWasm } from './latest-wasm';
@@ -20,7 +21,7 @@ export function report(fields: Partial<Report> & Pick<Report, 'name' | 'hashrate
   };
 }
 
-export async function setupCanister(): Promise<{
+export async function setupCanister(sender?: Principal): Promise<{
   pic: PocketIc;
   actor: Actor<_SERVICE>;
 }> {
@@ -28,6 +29,7 @@ export async function setupCanister(): Promise<{
   const fixture = await pic.setupCanister<_SERVICE>({
     idlFactory,
     wasm: latestCanisterWasm(),
+    sender,
   });
   return { pic, actor: fixture.actor };
 }

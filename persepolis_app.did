@@ -6,12 +6,24 @@ type SubmitReceipt =
 type SubmitError = 
  variant {
    anonymous;
+   canisterPaused;
    invalidReport: record {
                     index: nat;
                     problem: ReportProblem;
                   };
+   minerPaused: record {index: nat;};
    notOwner: record {index: nat;};
    tooManyReports;
+ };
+type Result_2 = 
+ variant {
+   err: AdminError;
+   ok: vec principal;
+ };
+type Result_1 = 
+ variant {
+   err: AdminError;
+   ok;
  };
 type Result = 
  variant {
@@ -44,7 +56,27 @@ type PoolStats =
    addressCount: nat;
    asOf: int;
    minerCount: nat;
+   paused: bool;
    totalHashrateHs: nat;
+ };
+type Persepolis = 
+ service {
+   addressStats: (btcAddress: text) -> (AddressStats) query;
+   getAdmins: () -> (Result_2) query;
+   getMiner: (btcAddress: text, name: text) -> (opt MinerView) query;
+   getMiners: () -> (vec MinerView) query;
+   hashrateHistory: (btcAddress: text, name: text, since: opt int) ->
+    (opt vec HashratePoint) query;
+   pauseCanister: (action: Pause) -> (Result_1);
+   pauseMiner: (btcAddress: text, name: text, action: Pause) -> (Result_1);
+   poolStats: () -> (PoolStats) query;
+   removeMiner: (btcAddress: text, name: text) -> (Result_1);
+   submitReports: (reports: vec Report) -> (Result);
+ };
+type Pause = 
+ variant {
+   pause;
+   resume;
  };
 type MinerView = 
  record {
@@ -56,6 +88,7 @@ type MinerView =
    lastSeen: int;
    name: text;
    owner: principal;
+   paused: bool;
    sessionId: opt text;
    sessionStartedAt: opt int;
    userAgent: opt text;
@@ -64,6 +97,11 @@ type HashratePoint =
  record {
    at: int;
    hashrateHs: nat;
+ };
+type AdminError = 
+ variant {
+   notAdmin;
+   unknownMiner;
  };
 type AddressStats = 
  record {
@@ -74,12 +112,4 @@ type AddressStats =
    minerCount: nat;
    totalHashrateHs: nat;
  };
-service : {
-  addressStats: (btcAddress: text) -> (AddressStats) query;
-  getMiner: (btcAddress: text, name: text) -> (opt MinerView) query;
-  getMiners: () -> (vec MinerView) query;
-  hashrateHistory: (btcAddress: text, name: text, since: opt int) ->
-   (opt vec HashratePoint) query;
-  poolStats: () -> (PoolStats) query;
-  submitReports: (reports: vec Report) -> (Result);
-}
+service : () -> Persepolis

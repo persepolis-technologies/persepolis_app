@@ -11,7 +11,11 @@ import MinerKey "../MinerKey";
 import Limits "../limits";
 import Types "../types";
 
-mixin (miners : Map.Map<MinerKey.MinerKey, Types.Miner>) {
+mixin (
+  miners : Map.Map<MinerKey.MinerKey, Types.Miner>,
+  pausedMiners : Set.Set<MinerKey.MinerKey>,
+  control : Types.Control,
+) {
   func cleanOptional(value : ?Text, max : Nat) : { #ok : ?Text; #tooLong } {
     switch (value) {
       case null { #ok(null) };
@@ -172,6 +176,10 @@ mixin (miners : Map.Map<MinerKey.MinerKey, Types.Miner>) {
     bestDifficulty = miner.bestDifficulty;
     hashrateHs = miner.hashrateHs;
     active = isActive(miner.lastSeen, now);
+    paused = pausedMiners.contains({
+      btcAddress = miner.btcAddress;
+      name = miner.name;
+    });
     firstSeen = miner.firstSeen;
     lastSeen = miner.lastSeen;
   };
@@ -179,6 +187,9 @@ mixin (miners : Map.Map<MinerKey.MinerKey, Types.Miner>) {
   public shared ({ caller }) func submitReports(reports : [Types.Report]) : async Result.Result<Types.SubmitReceipt, Types.SubmitError> {
     if (caller.isAnonymous()) {
       return #err(#anonymous);
+    };
+    if (control.canisterPaused) {
+      return #err(#canisterPaused);
     };
     if (reports.size() > Limits.maxReports) {
       return #err(#tooManyReports);
@@ -209,6 +220,9 @@ mixin (miners : Map.Map<MinerKey.MinerKey, Types.Miner>) {
           };
         };
         case null {};
+      };
+      if (pausedMiners.contains(key)) {
+        return #err(#minerPaused({ index }));
       };
       index += 1;
     };
@@ -244,6 +258,7 @@ mixin (miners : Map.Map<MinerKey.MinerKey, Types.Miner>) {
       activeMinerCount;
       addressCount = addresses.size();
       totalHashrateHs;
+      paused = control.canisterPaused;
       asOf = now;
     };
   };

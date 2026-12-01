@@ -8,12 +8,16 @@ Hashrate is hashes per second, the same unit as Public Pool's `workers[].hashRat
 
 | Endpoint | Kind | What it does |
 |---|---|---|
-| `submitReports` | update | One push of up to 100 miners. Each report has its own name, Bitcoin address, and hashrate. Returns how many were accepted and the canister time. |
-| `getMiners` | query | Every stored miner, ordered by address then name. Each entry includes the name, hashrate, and whether it was heard from in the last three minutes. |
-| `getMiner` | query | One miner by Bitcoin address and name. Empty if that worker is unknown or older than 30 days. |
+| `submitReports` | update | One push of up to 100 miners. Each report has its own name, Bitcoin address, and hashrate. Returns how many were accepted and the canister time. Refused while the canister or that miner is paused. |
+| `getMiners` | query | Every stored miner, ordered by address then name. Each entry includes the name, hashrate, whether it was heard from in the last three minutes, and whether an admin has paused it. |
+| `getMiner` | query | One miner by Bitcoin address and name, including whether it is paused. Empty if that worker is unknown or older than 30 days. |
 | `hashrateHistory` | query | That miner's chart. Pass `since` to start later than the 30-day window. |
-| `poolStats` | query | Miner count, how many are live, address count, and the live hashrate total. |
+| `poolStats` | query | Miner count, how many are live, address count, the live hashrate total, and whether the canister is paused. |
 | `addressStats` | query | The same totals for one Bitcoin address, plus the best difficulty seen there. |
+| `removeMiner` | update | Admin. Delete one miner by Bitcoin address and name. |
+| `pauseMiner` | update | Admin. Pause or resume one miner. A paused miner cannot push. Its chart stays. |
+| `pauseCanister` | update | Admin. Pause or resume every push. Queries still answer. |
+| `getAdmins` | query | Admin. The admin principals. Anyone else gets `notAdmin`. |
 
 The interface is [`persepolis_app.did`](./persepolis_app.did).
 
@@ -46,10 +50,14 @@ type SubmitError = variant {
   tooManyReports;
   invalidReport : record { index : nat; problem : ReportProblem };
   notOwner : record { index : nat };
+  canisterPaused;
+  minerPaused : record { index : nat };
 };
 ```
 
-A rejected push does not apply its reports. `invalidReport.index` and `notOwner.index` point at the report in the list that failed.
+A rejected push does not apply its reports. `invalidReport.index`, `notOwner.index`, and `minerPaused.index` point at the report in the list that failed.
+
+`canisterPaused` means an admin has paused the whole canister, so no push is accepted. An anonymous caller still gets `anonymous`. `minerPaused` means that worker is paused. The rest of the batch is not written.
 
 ### `getMiners` and `getMiner`
 
@@ -71,12 +79,13 @@ type MinerView = record {
   bestDifficulty : nat;
   hashrateHs : nat;
   active : bool;
+  paused : bool;
   firstSeen : int;
   lastSeen : int;
 };
 ```
 
-`active` is true when `lastSeen` is within the last three minutes. `firstSeen`, `lastSeen`, and chart times are canister time in nanoseconds.
+`active` is true when `lastSeen` is within the last three minutes. `paused` is true when an admin has paused that worker. `firstSeen`, `lastSeen`, and chart times are canister time in nanoseconds.
 
 ### `hashrateHistory`
 
@@ -99,6 +108,7 @@ type PoolStats = record {
   activeMinerCount : nat;
   addressCount : nat;
   totalHashrateHs : nat;
+  paused : bool;
   asOf : int;
 };
 
@@ -112,7 +122,29 @@ type AddressStats = record {
 };
 ```
 
-`totalHashrateHs` sums miners heard from in the last three minutes. A quiet miner still counts in `minerCount` until it is older than 30 days. `addressStats` takes the Bitcoin address.
+`totalHashrateHs` sums miners heard from in the last three minutes. A quiet miner still counts in `minerCount` until it is older than 30 days. `paused` is true while the canister is refusing pushes. `addressStats` takes the Bitcoin address.
+
+### Admins
+
+The principal that installs the canister is an admin. An anonymous installer is not. This principal is an admin as well:
+
+`24guz-rclqe-youvp-gae6e-m2xny-cxcbs-lo3ql-chxxz-g3yjo-par6n-vae`
+
+Every admin call checks the caller. Anyone else gets `notAdmin`, which means the caller is not an admin. The call changes nothing.
+
+```candid
+type AdminError = variant { notAdmin; unknownMiner };
+type Pause = variant { pause; resume };
+
+removeMiner : (text, text) -> (variant { ok; err : AdminError });
+pauseMiner : (text, text, Pause) -> (variant { ok; err : AdminError });
+pauseCanister : (Pause) -> (variant { ok; err : AdminError });
+getAdmins : () -> (variant { ok : vec principal; err : AdminError }) query;
+```
+
+`removeMiner` and `pauseMiner` take the Bitcoin address, then the worker name. `pauseMiner` also takes `pause` or `resume`. `unknownMiner` means no stored miner has that pair. `removeMiner` deletes the chart. `pause` leaves the chart and refuses later pushes for that worker. `getMiner` shows that on `paused`. The pause stays after a removal, so the same worker cannot register again until `resume`. `resume` clears a pause even when the miner record is already gone.
+
+`pauseCanister` takes the same `pause` or `resume` argument. `poolStats.paused` reports which one is in effect. Queries keep working, and a paused miner's last sample stays in the pool totals until it ages out of the three-minute window.
 
 ## Storage
 
@@ -128,6 +160,12 @@ type AddressStats = record {
 ```bash
 icp network start -d
 icp deploy
+```
+
+If the canister is already installed, reinstall it. This version changes the interface:
+
+```bash
+icp deploy --mode reinstall
 ```
 
 Push two miners in one call:
@@ -165,6 +203,18 @@ icp canister call persepolis_app getMiner '("bc1qexampleaddress", "bitaxe")' --q
 icp canister call persepolis_app hashrateHistory '("bc1qexampleaddress", "bitaxe", null)' --query
 ```
 
+Pause a worker, or the whole canister, then resume. These calls have to come from an admin:
+
+```bash
+icp canister call persepolis_app pauseMiner '("bc1qexampleaddress", "bitaxe", variant { pause })'
+icp canister call persepolis_app pauseCanister '(variant { pause })'
+icp canister call persepolis_app poolStats --query '()'
+icp canister call persepolis_app getMiner '("bc1qexampleaddress", "bitaxe")' --query
+icp canister call persepolis_app pauseCanister '(variant { resume })'
+icp canister call persepolis_app pauseMiner '("bc1qexampleaddress", "bitaxe", variant { resume })'
+icp canister call persepolis_app removeMiner '("bc1qexampleaddress", "bitaxe")'
+```
+
 ```bash
 icp network stop
 ```
@@ -179,7 +229,7 @@ npm install
 npx jest
 ```
 
-`npx jest` rebuilds the canister and runs the suites against the fresh wasm. The suites cover report validation, pool queries, the 30-day window, and a push from 1,000 separate callers.
+`npx jest` rebuilds the canister and runs the suites against the fresh wasm. The suites cover report validation, pool queries, the 30-day window, a push from 1,000 separate callers, and the admin pause and remove calls.
 
 ## Editor
 

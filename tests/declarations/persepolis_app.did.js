@@ -17,6 +17,14 @@ export const idlFactory = ({ IDL }) => {
     'minerCount' : IDL.Nat,
     'activeMinerCount' : IDL.Nat,
   });
+  const AdminError = IDL.Variant({
+    'unknownMiner' : IDL.Null,
+    'notAdmin' : IDL.Null,
+  });
+  const Result_2 = IDL.Variant({
+    'ok' : IDL.Vec(IDL.Principal),
+    'err' : AdminError,
+  });
   const MinerView = IDL.Record({
     'firstSeen' : IDL.Int,
     'active' : IDL.Bool,
@@ -29,14 +37,18 @@ export const idlFactory = ({ IDL }) => {
     'sessionId' : IDL.Opt(IDL.Text),
     'userAgent' : IDL.Opt(IDL.Text),
     'lastSeen' : IDL.Int,
+    'paused' : IDL.Bool,
   });
   const HashratePoint = IDL.Record({ 'at' : IDL.Int, 'hashrateHs' : IDL.Nat });
+  const Pause = IDL.Variant({ 'resume' : IDL.Null, 'pause' : IDL.Null });
+  const Result_1 = IDL.Variant({ 'ok' : IDL.Null, 'err' : AdminError });
   const PoolStats = IDL.Record({
     'totalHashrateHs' : IDL.Nat,
     'asOf' : IDL.Int,
     'addressCount' : IDL.Nat,
     'minerCount' : IDL.Nat,
     'activeMinerCount' : IDL.Nat,
+    'paused' : IDL.Bool,
   });
   const Report = IDL.Record({
     'sessionStartedAt' : IDL.Opt(IDL.Int),
@@ -58,18 +70,20 @@ export const idlFactory = ({ IDL }) => {
     'emptyAddress' : IDL.Null,
   });
   const SubmitError = IDL.Variant({
+    'canisterPaused' : IDL.Null,
     'invalidReport' : IDL.Record({
       'index' : IDL.Nat,
       'problem' : ReportProblem,
     }),
     'anonymous' : IDL.Null,
+    'minerPaused' : IDL.Record({ 'index' : IDL.Nat }),
     'tooManyReports' : IDL.Null,
     'notOwner' : IDL.Record({ 'index' : IDL.Nat }),
   });
   const Result = IDL.Variant({ 'ok' : SubmitReceipt, 'err' : SubmitError });
-  
-  return IDL.Service({
+  const Persepolis = IDL.Service({
     'addressStats' : IDL.Func([IDL.Text], [AddressStats], ['query']),
+    'getAdmins' : IDL.Func([], [Result_2], ['query']),
     'getMiner' : IDL.Func(
         [IDL.Text, IDL.Text],
         [IDL.Opt(MinerView)],
@@ -81,9 +95,14 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Vec(HashratePoint))],
         ['query'],
       ),
+    'pauseCanister' : IDL.Func([Pause], [Result_1], []),
+    'pauseMiner' : IDL.Func([IDL.Text, IDL.Text, Pause], [Result_1], []),
     'poolStats' : IDL.Func([], [PoolStats], ['query']),
+    'removeMiner' : IDL.Func([IDL.Text, IDL.Text], [Result_1], []),
     'submitReports' : IDL.Func([IDL.Vec(Report)], [Result], []),
   });
+  
+  return Persepolis;
 };
 
 export const init = ({ IDL }) => { return []; };

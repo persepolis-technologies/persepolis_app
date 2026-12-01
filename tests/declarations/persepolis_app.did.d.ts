@@ -18,6 +18,8 @@ export interface AddressStats {
   'minerCount' : bigint,
   'activeMinerCount' : bigint,
 }
+export type AdminError = { 'unknownMiner' : null } |
+  { 'notAdmin' : null };
 export interface HashratePoint { 'at' : bigint, 'hashrateHs' : bigint }
 export interface MinerView {
   'firstSeen' : bigint,
@@ -31,6 +33,24 @@ export interface MinerView {
   'sessionId' : [] | [string],
   'userAgent' : [] | [string],
   'lastSeen' : bigint,
+  'paused' : boolean,
+}
+export type Pause = { 'resume' : null } |
+  { 'pause' : null };
+export interface Persepolis {
+  'addressStats' : ActorMethod<[string], AddressStats>,
+  'getAdmins' : ActorMethod<[], Result_2>,
+  'getMiner' : ActorMethod<[string, string], [] | [MinerView]>,
+  'getMiners' : ActorMethod<[], Array<MinerView>>,
+  'hashrateHistory' : ActorMethod<
+    [string, string, [] | [bigint]],
+    [] | [Array<HashratePoint>]
+  >,
+  'pauseCanister' : ActorMethod<[Pause], Result_1>,
+  'pauseMiner' : ActorMethod<[string, string, Pause], Result_1>,
+  'poolStats' : ActorMethod<[], PoolStats>,
+  'removeMiner' : ActorMethod<[string, string], Result_1>,
+  'submitReports' : ActorMethod<[Array<Report>], Result>,
 }
 export interface PoolStats {
   'totalHashrateHs' : bigint,
@@ -38,6 +58,7 @@ export interface PoolStats {
   'addressCount' : bigint,
   'minerCount' : bigint,
   'activeMinerCount' : bigint,
+  'paused' : boolean,
 }
 export interface Report {
   'sessionStartedAt' : [] | [bigint],
@@ -57,23 +78,17 @@ export type ReportProblem = { 'emptyName' : null } |
   { 'emptyAddress' : null };
 export type Result = { 'ok' : SubmitReceipt } |
   { 'err' : SubmitError };
-export type SubmitError = {
-    'invalidReport' : { 'index' : bigint, 'problem' : ReportProblem }
-  } |
+export type Result_1 = { 'ok' : null } |
+  { 'err' : AdminError };
+export type Result_2 = { 'ok' : Array<Principal> } |
+  { 'err' : AdminError };
+export type SubmitError = { 'canisterPaused' : null } |
+  { 'invalidReport' : { 'index' : bigint, 'problem' : ReportProblem } } |
   { 'anonymous' : null } |
+  { 'minerPaused' : { 'index' : bigint } } |
   { 'tooManyReports' : null } |
   { 'notOwner' : { 'index' : bigint } };
 export interface SubmitReceipt { 'at' : bigint, 'accepted' : bigint }
-export interface _SERVICE {
-  'addressStats' : ActorMethod<[string], AddressStats>,
-  'getMiner' : ActorMethod<[string, string], [] | [MinerView]>,
-  'getMiners' : ActorMethod<[], Array<MinerView>>,
-  'hashrateHistory' : ActorMethod<
-    [string, string, [] | [bigint]],
-    [] | [Array<HashratePoint>]
-  >,
-  'poolStats' : ActorMethod<[], PoolStats>,
-  'submitReports' : ActorMethod<[Array<Report>], Result>,
-}
+export interface _SERVICE extends Persepolis {}
 export declare const idlFactory: IDL.InterfaceFactory;
 export declare const init: (args: { IDL: typeof IDL }) => IDL.Type[];
