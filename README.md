@@ -182,7 +182,9 @@ icp network start -d
 icp deploy
 ```
 
-If the canister is already installed, reinstall it. This version changes the interface:
+`icp deploy` upgrades a canister that is already installed. The upgrade keeps miners, admins, pause flags, the owner, and the audit log. After it finishes, read `poolStats` and `getMiners` and confirm the counts you expect are still there. The same command with `-e ic` upgrades the live canister.
+
+`--mode reinstall` wipes that state and installs from empty. Use it on a local canister while there is nothing to keep, or in the rare case where you mean to throw the pool away. Leave it alone once real miners are reporting.
 
 ```bash
 icp deploy --mode reinstall
