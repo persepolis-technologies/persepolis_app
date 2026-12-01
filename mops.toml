@@ -2,7 +2,17 @@
 moc = "1.14.0"
 
 [moc]
-args = ["--default-persistent-actors"]
+args = [ "--default-persistent-actors", "-W=M0223,M0236,M0237" ]
 
-[canisters]
-persepolis_app = "src/main.mo"
+[canisters.persepolis_app]
+main = "src/main.mo"
+candid = "persepolis_app.did"
+
+[canisters.persepolis_app.migrations]
+chain = "src/migrations"
+
+[canisters.persepolis_app.check-stable]
+path = "deployed/persepolis_app.most"
+
+[dependencies]
+core = "2.7.1"

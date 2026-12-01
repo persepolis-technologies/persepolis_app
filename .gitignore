@@ -1,4 +1,5 @@
 # Various IDEs and Editors
+# .vscode/settings.json holds a machine-specific absolute path, so it stays local.
 .vscode/
 .idea/
 **/*~
@@ -9,6 +10,9 @@
 
 # environment variables
 .env
+
+# node
+node_modules/
 
 # motoko
 .mops

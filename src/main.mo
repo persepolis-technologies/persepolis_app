@@ -1,5 +1,10 @@
+import Map "mo:core/Map";
+import MinerKey "MinerKey";
+import MinersMixin "mixins/Miners";
+import Types "types";
+
 actor {
-  public query func greet(name : Text) : async Text {
-    return "Hello, " # name # "!";
-  };
+  let miners : Map.Map<MinerKey.MinerKey, Types.Miner>;
+
+  include MinersMixin(miners);
 };

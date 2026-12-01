@@ -1,3 +1,85 @@
+type SubmitReceipt = 
+ record {
+   accepted: nat;
+   at: int;
+ };
+type SubmitError = 
+ variant {
+   anonymous;
+   invalidReport: record {
+                    index: nat;
+                    problem: ReportProblem;
+                  };
+   notOwner: record {index: nat;};
+   tooManyReports;
+ };
+type Result = 
+ variant {
+   err: SubmitError;
+   ok: SubmitReceipt;
+ };
+type ReportProblem = 
+ variant {
+   addressTooLong;
+   emptyAddress;
+   emptyName;
+   hashrateTooHigh;
+   nameTooLong;
+   sessionTooLong;
+   userAgentTooLong;
+ };
+type Report = 
+ record {
+   bestDifficulty: nat;
+   btcAddress: text;
+   hashrateHs: nat;
+   name: text;
+   sessionId: opt text;
+   sessionStartedAt: opt int;
+   userAgent: opt text;
+ };
+type PoolStats = 
+ record {
+   activeMinerCount: nat;
+   addressCount: nat;
+   asOf: int;
+   minerCount: nat;
+   totalHashrateHs: nat;
+ };
+type MinerView = 
+ record {
+   active: bool;
+   bestDifficulty: nat;
+   btcAddress: text;
+   firstSeen: int;
+   hashrateHs: nat;
+   lastSeen: int;
+   name: text;
+   owner: principal;
+   sessionId: opt text;
+   sessionStartedAt: opt int;
+   userAgent: opt text;
+ };
+type HashratePoint = 
+ record {
+   at: int;
+   hashrateHs: nat;
+ };
+type AddressStats = 
+ record {
+   activeMinerCount: nat;
+   asOf: int;
+   bestDifficulty: nat;
+   btcAddress: text;
+   minerCount: nat;
+   totalHashrateHs: nat;
+ };
 service : {
-  greet : (name : text) -> (text) query
+  addressStats: (btcAddress: text) -> (AddressStats) query;
+  getMiner: (btcAddress: text, name: text) -> (opt MinerView) query;
+  getMiners: () -> (vec MinerView) query;
+  hashrateHistory: (btcAddress: text, name: text, since: opt int) ->
+   (opt vec HashratePoint) query;
+  poolStats: () -> (PoolStats) query;
+  submitReports: (reports: vec Report) -> (Result);
 }

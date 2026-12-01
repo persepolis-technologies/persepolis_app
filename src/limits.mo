@@ -1,0 +1,18 @@
+module {
+  /// Samples and workers older than this are deleted.
+  public let retentionNs = 2_592_000_000_000_000; // 30 days
+  /// One sample a minute across that window.
+  public let maxSamples = 43_200;
+  /// Reports accepted in one update. An Umbrel pushes each worker once a minute.
+  public let maxReports = 100;
+  /// A miner is live when a sample arrived within this window.
+  public let activeWindowNs = 180_000_000_000;
+  /// A second push inside this gap replaces the previous point instead of adding one.
+  public let minuteNs = 60_000_000_000;
+  /// 10 EH/s. Above this the figure is not a home miner.
+  public let maxHashrateHs = 10_000_000_000_000_000_000;
+  public let maxNameChars = 64;
+  public let maxAddressChars = 128;
+  public let maxUserAgentChars = 128;
+  public let maxSessionChars = 32;
+};

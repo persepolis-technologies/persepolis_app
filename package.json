@@ -1,0 +1,27 @@
+{
+  "name": "persepolis_app",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "jest"
+  },
+  "allowScripts": {
+    "@dfinity/pic": true
+  },
+  "dependencies": {
+    "@icp-sdk/core": "^6.1.3"
+  },
+  "devDependencies": {
+    "@dfinity/pic": "^0.25.0",
+    "@icp-sdk/bindgen": "^0.4.1",
+    "@swc/core": "^1.16.22",
+    "@swc/jest": "^0.2.39",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "jest": "^30.5.2",
+    "typescript": "^7.0.2"
+  }
+}
