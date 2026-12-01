@@ -1,0 +1,8 @@
+[toolchain]
+moc = "1.14.0"
+
+[moc]
+args = ["--default-persistent-actors"]
+
+[canisters]
+persepolis_app = "src/main.mo"
