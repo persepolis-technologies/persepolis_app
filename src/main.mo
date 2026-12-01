@@ -1,5 +1,6 @@
 import Map "mo:core/Map";
 import Principal "mo:core/Principal";
+import Queue "mo:core/Queue";
 import Set "mo:core/Set";
 import MinerKey "MinerKey";
 import AdminMixin "mixins/Admin";
@@ -11,6 +12,7 @@ shared ({ caller = owner }) actor class Persepolis() = this {
   let admins : Set.Set<Principal>;
   let pausedMiners : Set.Set<MinerKey.MinerKey>;
   let control : Types.Control;
+  let auditLog : Queue.Queue<Types.AuditEntry>;
 
   // Built-in admin. Recorded on each start.
   admins.add(
@@ -21,9 +23,10 @@ shared ({ caller = owner }) actor class Persepolis() = this {
     control.ownerRecorded := true;
     if (not owner.isAnonymous()) {
       admins.add(owner);
+      control.owner := ?owner;
     };
   };
 
-  include AdminMixin(miners, admins, pausedMiners, control);
+  include AdminMixin(miners, admins, pausedMiners, control, auditLog);
   include MinersMixin(miners, pausedMiners, control);
 };

@@ -19,10 +19,33 @@ export const idlFactory = ({ IDL }) => {
   });
   const AdminError = IDL.Variant({
     'unknownMiner' : IDL.Null,
+    'reasonTooLong' : IDL.Null,
     'notAdmin' : IDL.Null,
+    'emptyReason' : IDL.Null,
+    'notOwner' : IDL.Null,
+  });
+  const Result_3 = IDL.Variant({
+    'ok' : IDL.Vec(IDL.Principal),
+    'err' : AdminError,
+  });
+  const AuditAction = IDL.Variant({
+    'remove' : IDL.Null,
+    'resume' : IDL.Null,
+    'pause' : IDL.Null,
+  });
+  const AuditTarget = IDL.Variant({
+    'miner' : IDL.Record({ 'name' : IDL.Text, 'btcAddress' : IDL.Text }),
+    'canister' : IDL.Null,
+  });
+  const AuditEntry = IDL.Record({
+    'at' : IDL.Int,
+    'by' : IDL.Principal,
+    'action' : AuditAction,
+    'target' : AuditTarget,
+    'reason' : IDL.Text,
   });
   const Result_2 = IDL.Variant({
-    'ok' : IDL.Vec(IDL.Principal),
+    'ok' : IDL.Vec(AuditEntry),
     'err' : AdminError,
   });
   const MinerView = IDL.Record({
@@ -83,7 +106,8 @@ export const idlFactory = ({ IDL }) => {
   const Result = IDL.Variant({ 'ok' : SubmitReceipt, 'err' : SubmitError });
   const Persepolis = IDL.Service({
     'addressStats' : IDL.Func([IDL.Text], [AddressStats], ['query']),
-    'getAdmins' : IDL.Func([], [Result_2], ['query']),
+    'getAdmins' : IDL.Func([], [Result_3], ['query']),
+    'getAuditLog' : IDL.Func([], [Result_2], ['query']),
     'getMiner' : IDL.Func(
         [IDL.Text, IDL.Text],
         [IDL.Opt(MinerView)],
@@ -95,10 +119,14 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Vec(HashratePoint))],
         ['query'],
       ),
-    'pauseCanister' : IDL.Func([Pause], [Result_1], []),
-    'pauseMiner' : IDL.Func([IDL.Text, IDL.Text, Pause], [Result_1], []),
+    'pauseCanister' : IDL.Func([Pause, IDL.Text], [Result_1], []),
+    'pauseMiner' : IDL.Func(
+        [IDL.Text, IDL.Text, Pause, IDL.Text],
+        [Result_1],
+        [],
+      ),
     'poolStats' : IDL.Func([], [PoolStats], ['query']),
-    'removeMiner' : IDL.Func([IDL.Text, IDL.Text], [Result_1], []),
+    'removeMiner' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [Result_1], []),
     'submitReports' : IDL.Func([IDL.Vec(Report)], [Result], []),
   });
   

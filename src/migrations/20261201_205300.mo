@@ -30,14 +30,27 @@ module {
     samples : Queue.Queue<HashratePoint>;
   };
 
+  type AuditEntry = {
+    at : Int;
+    by : Principal;
+    action : { #pause; #resume; #remove };
+    target : {
+      #canister;
+      #miner : { btcAddress : Text; name : Text };
+    };
+    reason : Text;
+  };
+
   type NewActor = {
     miners : Map.Map<MinerKey, Miner>;
     admins : Set.Set<Principal>;
     pausedMiners : Set.Set<MinerKey>;
     control : {
       var ownerRecorded : Bool;
+      var owner : ?Principal;
       var canisterPaused : Bool;
     };
+    auditLog : Queue.Queue<AuditEntry>;
   };
 
   public func migration(_old : OldActor) : NewActor {
@@ -47,8 +60,10 @@ module {
       pausedMiners = Set.empty();
       control = {
         var ownerRecorded = false;
+        var owner = null;
         var canisterPaused = false;
       };
+      auditLog = Queue.empty();
     };
   };
 };

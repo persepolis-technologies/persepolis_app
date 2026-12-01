@@ -15,4 +15,8 @@ module {
   public let maxAddressChars = 128;
   public let maxUserAgentChars = 128;
   public let maxSessionChars = 32;
+  /// Why a miner or the canister was paused, resumed, or removed.
+  public let maxReasonChars = 256;
+  /// Oldest audit entries are dropped after this.
+  public let maxAuditEntries = 100;
 };

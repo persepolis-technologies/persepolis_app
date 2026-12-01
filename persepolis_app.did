@@ -15,10 +15,15 @@ type SubmitError =
    notOwner: record {index: nat;};
    tooManyReports;
  };
-type Result_2 = 
+type Result_3 = 
  variant {
    err: AdminError;
    ok: vec principal;
+ };
+type Result_2 = 
+ variant {
+   err: AdminError;
+   ok: vec AuditEntry;
  };
 type Result_1 = 
  variant {
@@ -62,15 +67,17 @@ type PoolStats =
 type Persepolis = 
  service {
    addressStats: (btcAddress: text) -> (AddressStats) query;
-   getAdmins: () -> (Result_2) query;
+   getAdmins: () -> (Result_3) query;
+   getAuditLog: () -> (Result_2) query;
    getMiner: (btcAddress: text, name: text) -> (opt MinerView) query;
    getMiners: () -> (vec MinerView) query;
    hashrateHistory: (btcAddress: text, name: text, since: opt int) ->
     (opt vec HashratePoint) query;
-   pauseCanister: (action: Pause) -> (Result_1);
-   pauseMiner: (btcAddress: text, name: text, action: Pause) -> (Result_1);
+   pauseCanister: (action: Pause, reason: text) -> (Result_1);
+   pauseMiner: (btcAddress: text, name: text, action: Pause, reason: 
+    text) -> (Result_1);
    poolStats: () -> (PoolStats) query;
-   removeMiner: (btcAddress: text, name: text) -> (Result_1);
+   removeMiner: (btcAddress: text, name: text, reason: text) -> (Result_1);
    submitReports: (reports: vec Report) -> (Result);
  };
 type Pause = 
@@ -98,9 +105,34 @@ type HashratePoint =
    at: int;
    hashrateHs: nat;
  };
+type AuditTarget = 
+ variant {
+   canister;
+   miner: record {
+            btcAddress: text;
+            name: text;
+          };
+ };
+type AuditEntry = 
+ record {
+   action: AuditAction;
+   at: int;
+   by: principal;
+   reason: text;
+   target: AuditTarget;
+ };
+type AuditAction = 
+ variant {
+   pause;
+   remove;
+   resume;
+ };
 type AdminError = 
  variant {
+   emptyReason;
    notAdmin;
+   notOwner;
+   reasonTooLong;
    unknownMiner;
  };
 type AddressStats = 

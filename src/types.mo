@@ -58,9 +58,13 @@ module {
   };
 
   /// Admin calls return `notAdmin` when the caller is not an admin.
+  /// `notOwner` means the caller is not the installing principal.
   public type AdminError = {
     #notAdmin;
+    #notOwner;
     #unknownMiner;
+    #emptyReason;
+    #reasonTooLong;
   };
 
   public type Pause = {
@@ -68,10 +72,32 @@ module {
     #resume;
   };
 
-  /// `ownerRecorded` is set once, when the installing principal is stored as an admin.
+  /// `ownerRecorded` is set once, when the installing principal is stored.
+  /// `owner` is that principal. Only they can remove a miner.
   public type Control = {
     var ownerRecorded : Bool;
+    var owner : ?Principal;
     var canisterPaused : Bool;
+  };
+
+  public type AuditAction = {
+    #pause;
+    #resume;
+    #remove;
+  };
+
+  public type AuditTarget = {
+    #canister;
+    #miner : { btcAddress : Text; name : Text };
+  };
+
+  /// One recorded admin action. `at` is canister time in nanoseconds.
+  public type AuditEntry = {
+    at : Int;
+    by : Principal;
+    action : AuditAction;
+    target : AuditTarget;
+    reason : Text;
   };
 
   public type SubmitReceipt = {

@@ -19,7 +19,24 @@ export interface AddressStats {
   'activeMinerCount' : bigint,
 }
 export type AdminError = { 'unknownMiner' : null } |
-  { 'notAdmin' : null };
+  { 'reasonTooLong' : null } |
+  { 'notAdmin' : null } |
+  { 'emptyReason' : null } |
+  { 'notOwner' : null };
+export type AuditAction = { 'remove' : null } |
+  { 'resume' : null } |
+  { 'pause' : null };
+export interface AuditEntry {
+  'at' : bigint,
+  'by' : Principal,
+  'action' : AuditAction,
+  'target' : AuditTarget,
+  'reason' : string,
+}
+export type AuditTarget = {
+    'miner' : { 'name' : string, 'btcAddress' : string }
+  } |
+  { 'canister' : null };
 export interface HashratePoint { 'at' : bigint, 'hashrateHs' : bigint }
 export interface MinerView {
   'firstSeen' : bigint,
@@ -39,17 +56,18 @@ export type Pause = { 'resume' : null } |
   { 'pause' : null };
 export interface Persepolis {
   'addressStats' : ActorMethod<[string], AddressStats>,
-  'getAdmins' : ActorMethod<[], Result_2>,
+  'getAdmins' : ActorMethod<[], Result_3>,
+  'getAuditLog' : ActorMethod<[], Result_2>,
   'getMiner' : ActorMethod<[string, string], [] | [MinerView]>,
   'getMiners' : ActorMethod<[], Array<MinerView>>,
   'hashrateHistory' : ActorMethod<
     [string, string, [] | [bigint]],
     [] | [Array<HashratePoint>]
   >,
-  'pauseCanister' : ActorMethod<[Pause], Result_1>,
-  'pauseMiner' : ActorMethod<[string, string, Pause], Result_1>,
+  'pauseCanister' : ActorMethod<[Pause, string], Result_1>,
+  'pauseMiner' : ActorMethod<[string, string, Pause, string], Result_1>,
   'poolStats' : ActorMethod<[], PoolStats>,
-  'removeMiner' : ActorMethod<[string, string], Result_1>,
+  'removeMiner' : ActorMethod<[string, string, string], Result_1>,
   'submitReports' : ActorMethod<[Array<Report>], Result>,
 }
 export interface PoolStats {
@@ -80,7 +98,9 @@ export type Result = { 'ok' : SubmitReceipt } |
   { 'err' : SubmitError };
 export type Result_1 = { 'ok' : null } |
   { 'err' : AdminError };
-export type Result_2 = { 'ok' : Array<Principal> } |
+export type Result_2 = { 'ok' : Array<AuditEntry> } |
+  { 'err' : AdminError };
+export type Result_3 = { 'ok' : Array<Principal> } |
   { 'err' : AdminError };
 export type SubmitError = { 'canisterPaused' : null } |
   { 'invalidReport' : { 'index' : bigint, 'problem' : ReportProblem } } |
