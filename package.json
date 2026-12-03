@@ -6,7 +6,10 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "test": "jest"
+    "test": "jest",
+    "check": "mops check --locked",
+    "build": "mops build --locked",
+    "check-stable": "mops check-stable --locked"
   },
   "allowScripts": {
     "@dfinity/pic": true
@@ -17,10 +20,13 @@
   "devDependencies": {
     "@dfinity/pic": "^0.25.0",
     "@icp-sdk/bindgen": "^0.4.1",
+    "@icp-sdk/ic-wasm": "1.0.0",
+    "@icp-sdk/icp-cli": "1.9.0",
     "@swc/core": "^1.16.22",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
+    "ic-mops": "3.8.0",
     "jest": "^30.5.2",
     "typescript": "^7.0.2"
   }
