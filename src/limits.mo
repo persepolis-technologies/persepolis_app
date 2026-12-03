@@ -7,7 +7,8 @@ module {
   public let maxReports = 100;
   /// A miner is live when a sample arrived within this window.
   public let activeWindowNs = 180_000_000_000;
-  /// A second push inside this gap replaces the previous point instead of adding one.
+  /// Chart bucket. One point is kept per minute, `floor(time / minuteNs)`.
+  /// A later push in that minute replaces the point. The next minute appends one.
   public let minuteNs = 60_000_000_000;
   /// 10 EH/s. Above this the figure is not a home miner.
   public let maxHashrateHs = 10_000_000_000_000_000_000;
