@@ -11,6 +11,7 @@ import BtcAddress "../lib/BtcAddress";
 import Validate "../lib/Validate";
 import MinerKey "../MinerKey";
 import Limits "../limits";
+import Samples "../lib/Samples";
 import Types "../types";
 
 mixin (
@@ -28,42 +29,11 @@ mixin (
     name;
   };
 
-  func recordSample(samples : Queue.Queue<Types.HashratePoint>, now : Int, hashrateHs : Nat) {
-    switch (samples.peekBack()) {
-      case (?last) {
-        if (now - last.at < Limits.minuteNs) {
-          ignore samples.popBack();
-        };
-      };
-      case null {};
-    };
-    samples.pushBack({ at = now; hashrateHs });
-    trimSamples(samples, now);
-  };
-
-  func withinRetention(at : Int, now : Int) : Bool {
-    now - at <= Limits.retentionNs;
-  };
-
-  func trimSamples(samples : Queue.Queue<Types.HashratePoint>, now : Int) {
-    loop {
-      switch (samples.peekFront()) {
-        case null return;
-        case (?oldest) {
-          if (samples.size() <= Limits.maxSamples and withinRetention(oldest.at, now)) {
-            return;
-          };
-          ignore samples.popFront();
-        };
-      };
-    };
-  };
-
   func prune(now : Int) {
     let stale = List.empty<MinerKey.MinerKey>();
     for ((key, miner) in miners.entries()) {
-      if (withinRetention(miner.lastSeen, now)) {
-        trimSamples(miner.samples, now);
+      if (Samples.withinRetention(miner.lastSeen, now)) {
+        Samples.trimSamples(miner.samples, now);
       } else {
         stale.add(key);
       };
@@ -100,11 +70,11 @@ mixin (
         );
         miner.lastSeen := now;
         miner.hashrateHs := report.hashrateHs;
-        recordSample(miner.samples, now, report.hashrateHs);
+        Samples.recordSample(miner.samples, now, report.hashrateHs);
       };
       case null {
         let samples = Queue.empty<Types.HashratePoint>();
-        recordSample(samples, now, report.hashrateHs);
+        Samples.recordSample(samples, now, report.hashrateHs);
         miners.add(
           key,
           {
@@ -223,7 +193,7 @@ mixin (
     var totalHashrateHs = 0;
     let addresses = Set.empty<Text>();
     for ((_, miner) in miners.entries()) {
-      if (not withinRetention(miner.lastSeen, now)) {
+      if (not Samples.withinRetention(miner.lastSeen, now)) {
         continue;
       };
       minerCount += 1;
@@ -251,7 +221,7 @@ mixin (
     var totalHashrateHs = 0;
     var bestDifficulty = 0;
     for ((_, miner) in miners.entries()) {
-      if (miner.btcAddress == wanted and withinRetention(miner.lastSeen, now)) {
+      if (miner.btcAddress == wanted and Samples.withinRetention(miner.lastSeen, now)) {
         minerCount += 1;
         bestDifficulty := Nat.max(bestDifficulty, publishedDifficulty(miner.bestDifficulty));
         if (isActive(miner.lastSeen, now)) {
@@ -274,7 +244,7 @@ mixin (
     let now = Time.now();
     let views = List.empty<Types.MinerView>();
     for ((_, miner) in miners.entries()) {
-      if (withinRetention(miner.lastSeen, now)) {
+      if (Samples.withinRetention(miner.lastSeen, now)) {
         views.add(toView(miner, now));
       };
     };
@@ -286,7 +256,7 @@ mixin (
     switch (miners.get(storedKey(btcAddress, name))) {
       case null null;
       case (?miner) {
-        if (withinRetention(miner.lastSeen, now)) {
+        if (Samples.withinRetention(miner.lastSeen, now)) {
           ?toView(miner, now);
         } else {
           null;
@@ -301,7 +271,7 @@ mixin (
     switch (miners.get(storedKey(btcAddress, name))) {
       case null null;
       case (?miner) {
-        if (not withinRetention(miner.lastSeen, now)) {
+        if (not Samples.withinRetention(miner.lastSeen, now)) {
           return null;
         };
         let start = switch (since) {
