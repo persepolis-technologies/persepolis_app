@@ -1,2 +1,130 @@
-// Version: 1.0.0
-actor { };
+// Version: 4.0.0
+type AuditAction__709145791 = {#pause; #remove; #resume};
+type AuditEntry__1067814078 =
+  {
+    action : AuditAction__709145791;
+    at : Int;
+    by : Principal;
+    reason : Text;
+    target : AuditTarget__429405124
+  };
+type AuditEntry__515608627 =
+  {
+    action : {#pause; #remove; #resume};
+    at : Int;
+    by : Principal;
+    reason : Text;
+    target : {#canister; #miner : {btcAddress : Text; name : Text}}
+  };
+type AuditTarget__429405124 =
+  {#canister; #miner : {btcAddress : Text; name : Text}};
+type Data__277324022<T> = {var count : Nat__428897543; elements : [var ?T]};
+type Data__665548332<K, V> =
+  {var count : Nat__428897543; kvs : [var ?(K, V)]};
+type HashratePoint__166665067 = {at : Int; hashrateHs : Nat};
+type HashratePoint__909982804 = {at : Int; hashrateHs : Nat};
+type Internal__537712869<T> =
+  {children : [var ?Node__876482753<T>]; data : Data__277324022<T>};
+type Internal__617616743<K, V> =
+  {children : [var ?Node__400757006<K, V>]; data : Data__665548332<K, V>};
+type Leaf__570720396<T> = {data : Data__277324022<T>};
+type Leaf__911158411<K, V> = {data : Data__665548332<K, V>};
+type Map__30440623<K, V> =
+  {var root : Node__400757006<K, V>; var size : Nat__428897543};
+type Map__325781230<K, V> = Map__51224778<K, V>;
+type Map__51224778<K, V> = Map__30440623<K, V>;
+type MinerKey__169541119 = {btcAddress : Text; name : Text};
+type MinerKey__69495110 = {btcAddress : Text; name : Text};
+type Miner__419954511 =
+  {
+    var bestDifficulty : Nat;
+    btcAddress : Text;
+    firstSeen : Int;
+    var hashrateHs : Nat;
+    var lastSeen : Int;
+    name : Text;
+    owner : Principal;
+    samples : Queue__782403922<HashratePoint__166665067>;
+    var sessionId : ?Text;
+    var sessionStartedAt : ?Int;
+    var userAgent : ?Text
+  };
+type Miner__617031084 =
+  {
+    var bestDifficulty : Nat;
+    btcAddress : Text;
+    firstSeen : Int;
+    var hashrateHs : Nat;
+    var lastSeen : Int;
+    name : Text;
+    owner : Principal;
+    samples : Queue__782403922<HashratePoint__909982804>;
+    var sessionId : ?Text;
+    var sessionStartedAt : ?Int;
+    var userAgent : ?Text
+  };
+type Nat__428897543 = Nat__920180692;
+type Nat__920180692 = Nat;
+type NewActor__352659581 =
+  {
+    admins : Set__249752502<Principal>;
+    auditLog : Queue__782403922<AuditEntry__515608627>;
+    control :
+      {
+        var canisterPaused : Bool;
+        var owner : ?Principal;
+        var ownerRecorded : Bool
+      };
+    miners : Map__325781230<MinerKey__69495110, Miner__419954511>;
+    pausedMiners : Set__249752502<MinerKey__69495110>
+  };
+type Node__400757006<K, V> =
+  {#internal : Internal__617616743<K, V>; #leaf : Leaf__911158411<K, V>};
+type Node__554844541<T> =
+  {
+    var next : ?Node__554844541<T>;
+    var previous : ?Node__554844541<T>;
+    value : T
+  };
+type Node__876482753<T> =
+  {#internal : Internal__537712869<T>; #leaf : Leaf__570720396<T>};
+type OldActor__706616101 = {};
+type Queue__74118042<T> =
+  {
+    var back : ?Node__554844541<T>;
+    var front : ?Node__554844541<T>;
+    var size : Nat__428897543
+  };
+type Queue__782403922<T> = Queue__74118042<T>;
+type Set__249752502<T> = Set__823190936<T>;
+type Set__823190936<T> =
+  {var root : Node__876482753<T>; var size : Nat__428897543};
+{
+  "20261201_205300" : (_old : OldActor__706616101) -> NewActor__352659581
+}
+actor  {
+  stable admins :
+    {var root : Node__876482753<Principal>; var size : Nat__428897543};
+  stable auditLog :
+    {
+      var back : ?Node__554844541<AuditEntry__1067814078>;
+      var front : ?Node__554844541<AuditEntry__1067814078>;
+      var size : Nat__428897543
+    };
+  stable control :
+    {
+      var canisterPaused : Bool;
+      var owner : ?Principal;
+      var ownerRecorded : Bool
+    };
+  stable miners :
+    {
+      var root : Node__400757006<MinerKey__169541119, Miner__617031084>;
+      var size : Nat__428897543
+    };
+  stable pausedMiners :
+    {
+      var root : Node__876482753<MinerKey__169541119>;
+      var size : Nat__428897543
+    }
+};

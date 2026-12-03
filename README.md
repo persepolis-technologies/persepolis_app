@@ -179,9 +179,47 @@ getAuditLog : () -> (variant { ok : vec AuditEntry; err : AdminError }) query;
 - `sessionStartedAt` is not negative, not before the Bitcoin genesis block, and not more than one day ahead of canister time.
 - An empty push is rejected and does not prune. Two reports in one push cannot share an address and name.
 
+## Setup
+
+Node.js 22.12 or newer. `.nvmrc` is `22`, so `nvm use` selects a current Node 22. `node -v` should print 22.12 or higher before installing.
+
+On Linux the `icp` binary needs `libdbus`, OpenSSL 3, and CA certificates. Ubuntu and Debian:
+
+```bash
+sudo apt-get install -y libdbus-1-3 libssl3 ca-certificates
+```
+
+`npm ci` installs the pinned toolchain into `node_modules/.bin`. Nothing else has to be installed globally. `icp build` runs the `@dfinity/motoko@v5.1.0` recipe, which calls `mops` and `ic-wasm`. `ic-wasm` has to be on `PATH`; the export below puts the pinned binaries there.
+
+| Tool | Version | Pin |
+|---|---|---|
+| icp-cli | 1.9.0 | `package.json` `@icp-sdk/icp-cli` |
+| ic-wasm | 1.0.0 | `package.json` `@icp-sdk/ic-wasm` |
+| mops | 3.8.0 | `package.json` `ic-mops` |
+| moc | 1.14.0 | `mops.toml` `[toolchain]` |
+| mo:core | 2.7.1 | `mops.toml` `[dependencies]`, locked in `mops.lock` |
+
+`icp.yaml` points the editor schema at icp-cli 1.9.0, the same release `package.json` installs.
+
+```bash
+nvm use
+npm ci
+export PATH="$PWD/node_modules/.bin:$PATH"
+npm run check
+npm run build
+npm run check-stable
+npm test
+```
+
+`npm run check` is `mops check --locked`. That typechecks, then runs the stable-compatibility check. `npm run check-stable` is that check on its own. `npm run build` is `mops build --locked`. The first Motoko command downloads moc 1.14.0 into `~/.cache/mops`. `--locked` refuses to continue when `mops.lock` is missing or stale.
+
+`icp build` (what `npm test` runs before Jest) writes the wasm to `.icp/cache/artifacts/.modules/<sha256>.wasm`. `.icp/cache/artifacts/.refs/persepolis_app` is the 64-character hash of that file. Tests follow the ref. A module left at `.icp/cache/artifacts/persepolis_app` by an older icp-cli still works.
+
+`deployed/persepolis_app.most` is the stable signature `mops build` emits for the source on main. It is the baseline `mops check-stable` compares against. It was not read from the mainnet canister: `motoko:stable-types` on `ruzk3-viaaa-aaaae-qku6a-cai` is private, and rebuilding this repo does not reproduce that canister's module hash. The public `candid:service` section does match [`persepolis_app.did`](./persepolis_app.did). After a deploy you mean this file to describe, run `mops deployed` and commit the updated `.most`.
+
 ## Run it
 
-[mops](https://cli.mops.one/) and the ICP CLI are required. Initialize the Motoko toolchain once with `mops toolchain init`.
+With `node_modules/.bin` on `PATH` from the setup above:
 
 ```bash
 icp network start -d
@@ -250,15 +288,7 @@ icp network stop
 
 ## Tests
 
-Tests use Node.js 22.12 or newer. This repo pins that in `.nvmrc`.
-
-```bash
-nvm use
-npm install
-npx jest
-```
-
-`npx jest` rebuilds the canister and runs the suites against the fresh wasm. The suites cover report validation, pool queries, the 30-day window, a push from 1,000 separate callers, and the admin pause, remove, and audit log.
+`npm test` runs Jest. Global setup runs `icp build`, then the suites install that wasm in PocketIC. PocketIC comes from the `@dfinity/pic` install. The suites cover report validation, pool queries, the 30-day window, a push from 1,000 separate callers, and the admin pause, remove, and audit log.
 
 ## Editor
 

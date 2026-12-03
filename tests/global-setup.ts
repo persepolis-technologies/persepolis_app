@@ -1,12 +1,29 @@
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { delimiter, resolve } from 'node:path';
 import { PocketIcServer } from '@dfinity/pic';
 import { CANISTER_NAME, PROJECT_ROOT } from './latest-wasm';
 
+/** `icp build` shells out to `mops` and `ic-wasm`, which `npm ci` installs locally. */
+function commandEnv(): NodeJS.ProcessEnv {
+  const binDir = resolve(PROJECT_ROOT, 'node_modules', '.bin');
+  return {
+    ...process.env,
+    PATH: `${binDir}${delimiter}${process.env.PATH ?? ''}`,
+  };
+}
+
+function localBin(name: string): string {
+  const path = resolve(PROJECT_ROOT, 'node_modules', '.bin', name);
+  return existsSync(path) ? path : name;
+}
+
 export default async function globalSetup(): Promise<void> {
-  execFileSync('icp', ['build'], {
+  const env = commandEnv();
+  execFileSync(localBin('icp'), ['build'], {
     cwd: PROJECT_ROOT,
     stdio: 'inherit',
+    env,
   });
 
   execFileSync(
@@ -22,6 +39,7 @@ export default async function globalSetup(): Promise<void> {
     {
       cwd: PROJECT_ROOT,
       stdio: 'inherit',
+      env,
     },
   );
 
