@@ -24,8 +24,10 @@ module {
 
   /// What an Umbrel sends for one Public Pool worker.
   /// `hashrateHs` is `workers[].hashRate` from `GET /api/client/:address`, in hashes per second.
-  /// `bestDifficulty` is that worker's best share, floored.
+  /// `bestDifficulty` is that worker's best share, floored. Values above 2^128 - 1 are rejected.
   /// `sessionStartedAt`, when sent, is the pool session start in nanoseconds.
+  /// It has to fall between the Bitcoin genesis block and one day after canister time.
+  /// `btcAddress` is a mainnet bech32, bech32m, or base58 address. Bech32 is stored lowercase.
   public type Report = {
     btcAddress : Text;
     name : Text;
@@ -44,11 +46,23 @@ module {
     #userAgentTooLong;
     #sessionTooLong;
     #hashrateTooHigh;
+    #difficultyTooHigh;
+    #invalidName;
+    #invalidAddress;
+    #invalidUserAgent;
+    #invalidSession;
+    #negativeSession;
+    #sessionTooOld;
+    #sessionInFuture;
+    /// This address and name already appeared earlier in the same batch.
+    #duplicateMiner;
   };
 
   public type SubmitError = {
     #anonymous;
     #tooManyReports;
+    /// No reports. Nothing is read or written.
+    #emptyBatch;
     #invalidReport : { index : Nat; problem : ReportProblem };
     #notOwner : { index : Nat };
     /// Pushes are refused while the canister is paused.

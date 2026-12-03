@@ -1,5 +1,5 @@
 import { generateRandomIdentity } from '@dfinity/pic';
-import { ADDRESS, report, useCanister } from './support';
+import { ADDRESS, GENESIS_NS, report, useCanister } from './support';
 
 const alice = generateRandomIdentity();
 const bob = generateRandomIdentity();
@@ -71,7 +71,7 @@ describe('submit reports', () => {
     const result = await actor().submitReports([
       report({
         name: 'n'.repeat(64),
-        btcAddress: 'b'.repeat(128),
+        btcAddress: ADDRESS,
         hashrateHs: 10_000_000_000_000_000_000n,
         userAgent: ['u'.repeat(128)],
         sessionId: ['s'.repeat(32)],
@@ -79,7 +79,7 @@ describe('submit reports', () => {
     ]);
 
     expect(result).toMatchObject({ ok: { accepted: 1n } });
-    const miner = await actor().getMiner('b'.repeat(128), 'n'.repeat(64));
+    const miner = await actor().getMiner(ADDRESS, 'n'.repeat(64));
     expect(miner[0]?.hashrateHs).toBe(10_000_000_000_000_000_000n);
     expect(miner[0]?.userAgent).toEqual(['u'.repeat(128)]);
   });
@@ -104,7 +104,7 @@ describe('submit reports', () => {
         hashrateHs: 10n,
         userAgent: ['Antminer S21'],
         sessionId: ['sess0001'],
-        sessionStartedAt: [5n],
+        sessionStartedAt: [GENESIS_NS],
       }),
     ]);
 
@@ -121,7 +121,7 @@ describe('submit reports', () => {
     const kept = (await actor().getMiner(ADDRESS, 's21'))[0];
     expect(kept?.userAgent).toEqual(['Antminer S21']);
     expect(kept?.sessionId).toEqual(['sess0001']);
-    expect(kept?.sessionStartedAt).toEqual([5n]);
+    expect(kept?.sessionStartedAt).toEqual([GENESIS_NS]);
     expect(kept?.hashrateHs).toBe(11n);
 
     await actor().submitReports([
@@ -130,14 +130,14 @@ describe('submit reports', () => {
         hashrateHs: 12n,
         userAgent: ['Bitaxe'],
         sessionId: ['next'],
-        sessionStartedAt: [9n],
+        sessionStartedAt: [GENESIS_NS + 1n],
       }),
     ]);
 
     const replaced = (await actor().getMiner(ADDRESS, 's21'))[0];
     expect(replaced?.userAgent).toEqual(['Bitaxe']);
     expect(replaced?.sessionId).toEqual(['next']);
-    expect(replaced?.sessionStartedAt).toEqual([9n]);
+    expect(replaced?.sessionStartedAt).toEqual([GENESIS_NS + 1n]);
   });
 
   it('refuses another caller and does not apply the rest of that batch', async () => {

@@ -7,6 +7,8 @@ import Result "mo:core/Result";
 import Set "mo:core/Set";
 import Text "mo:core/Text";
 import Time "mo:core/Time";
+import BtcAddress "../lib/BtcAddress";
+import Validate "../lib/Validate";
 import MinerKey "../MinerKey";
 import Limits "../limits";
 import Types "../types";
@@ -16,48 +18,14 @@ mixin (
   pausedMiners : Set.Set<MinerKey.MinerKey>,
   control : Types.Control,
 ) {
-  func cleanOptional(value : ?Text, max : Nat) : { #ok : ?Text; #tooLong } {
-    switch (value) {
-      case null { #ok(null) };
-      case (?text) {
-        if (text.size() == 0) { #ok(null) } else if (text.size() > max) {
-          #tooLong;
-        } else {
-          #ok(?text);
-        };
-      };
-    };
+  /// A value stored before the cap still has to decode in agent-js.
+  func publishedDifficulty(value : Nat) : Nat {
+    Nat.min(value, Limits.maxBestDifficulty);
   };
 
-  func checkReport(index : Nat, report : Types.Report) : ?Types.SubmitError {
-    if (report.name.size() == 0) {
-      return ?#invalidReport({ index; problem = #emptyName });
-    };
-    if (report.name.size() > Limits.maxNameChars) {
-      return ?#invalidReport({ index; problem = #nameTooLong });
-    };
-    if (report.btcAddress.size() == 0) {
-      return ?#invalidReport({ index; problem = #emptyAddress });
-    };
-    if (report.btcAddress.size() > Limits.maxAddressChars) {
-      return ?#invalidReport({ index; problem = #addressTooLong });
-    };
-    if (report.hashrateHs > Limits.maxHashrateHs) {
-      return ?#invalidReport({ index; problem = #hashrateTooHigh });
-    };
-    switch (cleanOptional(report.userAgent, Limits.maxUserAgentChars)) {
-      case (#tooLong) {
-        return ?#invalidReport({ index; problem = #userAgentTooLong });
-      };
-      case (#ok(_)) {};
-    };
-    switch (cleanOptional(report.sessionId, Limits.maxSessionChars)) {
-      case (#tooLong) {
-        return ?#invalidReport({ index; problem = #sessionTooLong });
-      };
-      case (#ok(_)) {};
-    };
-    null;
+  func storedKey(btcAddress : Text, name : Text) : MinerKey.MinerKey = {
+    btcAddress = BtcAddress.lookup(btcAddress);
+    name;
   };
 
   func recordSample(samples : Queue.Queue<Types.HashratePoint>, now : Int, hashrateHs : Nat) {
@@ -105,15 +73,7 @@ mixin (
     };
   };
 
-  func applyReport(caller : Principal, report : Types.Report, now : Int) {
-    let userAgent = switch (cleanOptional(report.userAgent, Limits.maxUserAgentChars)) {
-      case (#ok(value)) value;
-      case (#tooLong) null;
-    };
-    let sessionId = switch (cleanOptional(report.sessionId, Limits.maxSessionChars)) {
-      case (#ok(value)) value;
-      case (#tooLong) null;
-    };
+  func applyReport(caller : Principal, report : Validate.CheckedReport, now : Int) {
     let key : MinerKey.MinerKey = {
       btcAddress = report.btcAddress;
       name = report.name;
@@ -122,11 +82,11 @@ mixin (
     switch (miners.get(key)) {
       case (?miner) {
         if (miner.owner != caller) return;
-        switch (userAgent) {
+        switch (report.userAgent) {
           case (?agent) miner.userAgent := ?agent;
           case null {};
         };
-        switch (sessionId) {
+        switch (report.sessionId) {
           case (?id) miner.sessionId := ?id;
           case null {};
         };
@@ -134,7 +94,10 @@ mixin (
           case (?started) miner.sessionStartedAt := ?started;
           case null {};
         };
-        miner.bestDifficulty := Nat.max(miner.bestDifficulty, report.bestDifficulty);
+        miner.bestDifficulty := Nat.min(
+          Limits.maxBestDifficulty,
+          Nat.max(miner.bestDifficulty, report.bestDifficulty),
+        );
         miner.lastSeen := now;
         miner.hashrateHs := report.hashrateHs;
         recordSample(miner.samples, now, report.hashrateHs);
@@ -148,8 +111,8 @@ mixin (
             btcAddress = report.btcAddress;
             name = report.name;
             owner = caller;
-            var userAgent = userAgent;
-            var sessionId = sessionId;
+            var userAgent = report.userAgent;
+            var sessionId = report.sessionId;
             var sessionStartedAt = report.sessionStartedAt;
             var bestDifficulty = report.bestDifficulty;
             firstSeen = now;
@@ -173,7 +136,7 @@ mixin (
     userAgent = miner.userAgent;
     sessionId = miner.sessionId;
     sessionStartedAt = miner.sessionStartedAt;
-    bestDifficulty = miner.bestDifficulty;
+    bestDifficulty = publishedDifficulty(miner.bestDifficulty);
     hashrateHs = miner.hashrateHs;
     active = isActive(miner.lastSeen, now);
     paused = pausedMiners.contains({
@@ -191,24 +154,41 @@ mixin (
     if (control.canisterPaused) {
       return #err(#canisterPaused);
     };
+    if (reports.size() == 0) {
+      return #err(#emptyBatch);
+    };
     if (reports.size() > Limits.maxReports) {
       return #err(#tooManyReports);
     };
 
+    let now = Time.now();
+    let checked = List.empty<Validate.CheckedReport>();
+    let seen = Set.empty<MinerKey.MinerKey>();
     var index = 0;
     for (report in reports.values()) {
-      switch (checkReport(index, report)) {
-        case (?error) return #err(error);
-        case null {};
+      switch (Validate.checkReport(report, now)) {
+        case (#err(problem)) {
+          return #err(#invalidReport({ index; problem }));
+        };
+        case (#ok(item)) {
+          let key : MinerKey.MinerKey = {
+            btcAddress = item.btcAddress;
+            name = item.name;
+          };
+          if (seen.contains(key)) {
+            return #err(#invalidReport({ index; problem = #duplicateMiner }));
+          };
+          seen.add(key);
+          checked.add(item);
+        };
       };
       index += 1;
     };
 
-    let now = Time.now();
     prune(now);
 
     index := 0;
-    for (report in reports.values()) {
+    for (report in checked.values()) {
       let key : MinerKey.MinerKey = {
         btcAddress = report.btcAddress;
         name = report.name;
@@ -227,7 +207,7 @@ mixin (
       index += 1;
     };
 
-    for (report in reports.values()) {
+    for (report in checked.values()) {
       applyReport(caller, report, now);
     };
     #ok({
@@ -265,14 +245,15 @@ mixin (
 
   public query func addressStats(btcAddress : Text) : async Types.AddressStats {
     let now = Time.now();
+    let wanted = BtcAddress.lookup(btcAddress);
     var minerCount = 0;
     var activeMinerCount = 0;
     var totalHashrateHs = 0;
     var bestDifficulty = 0;
     for ((_, miner) in miners.entries()) {
-      if (miner.btcAddress == btcAddress and withinRetention(miner.lastSeen, now)) {
+      if (miner.btcAddress == wanted and withinRetention(miner.lastSeen, now)) {
         minerCount += 1;
-        bestDifficulty := Nat.max(bestDifficulty, miner.bestDifficulty);
+        bestDifficulty := Nat.max(bestDifficulty, publishedDifficulty(miner.bestDifficulty));
         if (isActive(miner.lastSeen, now)) {
           activeMinerCount += 1;
           totalHashrateHs += miner.hashrateHs;
@@ -302,7 +283,7 @@ mixin (
 
   public query func getMiner(btcAddress : Text, name : Text) : async ?Types.MinerView {
     let now = Time.now();
-    switch (miners.get({ btcAddress; name })) {
+    switch (miners.get(storedKey(btcAddress, name))) {
       case null null;
       case (?miner) {
         if (withinRetention(miner.lastSeen, now)) {
@@ -317,7 +298,7 @@ mixin (
   public query func hashrateHistory(btcAddress : Text, name : Text, since : ?Int) : async ?[Types.HashratePoint] {
     let now = Time.now();
     let cutoff = now - Limits.retentionNs;
-    switch (miners.get({ btcAddress; name })) {
+    switch (miners.get(storedKey(btcAddress, name))) {
       case null null;
       case (?miner) {
         if (not withinRetention(miner.lastSeen, now)) {

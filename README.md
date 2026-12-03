@@ -40,15 +40,18 @@ type Report = record {
 };
 ```
 
-`name` is the worker name from the pool, such as `bitaxe` or `nano3s`. Any name is accepted up to 64 characters. The name and the Bitcoin address together identify the miner. The caller principal owns that miner; a different caller cannot update it. An anonymous caller is rejected.
+`name` is the worker name from the pool, such as `bitaxe` or `nano3s`. It is 1 to 64 characters from `A-Z`, `a-z`, `0-9`, and `._:-`. The name and the Bitcoin address together identify the miner. The caller principal owns that miner; a different caller cannot update it. An anonymous caller is rejected.
 
-`bestDifficulty` is the worker's best share, floored. The canister keeps the highest value it has seen. `sessionStartedAt`, when sent, is the pool's session start in nanoseconds. `userAgent` and `sessionId` are optional.
+`btcAddress` is a mainnet address: bech32 (`bc1q`), bech32m (`bc1p`), or base58 (`1` or `3`). Bech32 is stored in lowercase, so `BC1Q...` and `bc1q...` are the same miner. Base58 keeps its original case. A batch that repeats an address and name is rejected, and so is an empty batch.
+
+`bestDifficulty` is the worker's best share, floored. The canister keeps the highest value it has seen, up to `2^128 - 1`. The field stays `nat`. `sessionStartedAt`, when sent, is the pool's session start in nanoseconds, from the Bitcoin genesis block through one day after canister time. `userAgent` and `sessionId` are optional. A user agent may also contain space, `/`, `+`, and parentheses. A session id uses the same characters as a name. Control characters and HTML are rejected.
 
 ```candid
 type SubmitReceipt = record { accepted : nat; at : int };
 type SubmitError = variant {
   anonymous;
   tooManyReports;
+  emptyBatch;
   invalidReport : record { index : nat; problem : ReportProblem };
   notOwner : record { index : nat };
   canisterPaused;
@@ -171,7 +174,10 @@ getAuditLog : () -> (variant { ok : vec AuditEntry; err : AdminError }) query;
 - A push may contain up to 100 miners. Each keeps its own chart.
 - Samples and miners older than 30 days are deleted. Queries hide them immediately; the next successful push removes them from the map.
 - A hashrate above 10 EH/s (`10_000_000_000_000_000_000`) is rejected.
-- Name: 64 characters. Bitcoin address: 128. User agent: 128. Session id: 32. Pause reason: 256.
+- A best difficulty above `2^128 - 1` is rejected. The stored field stays `nat`, so an upgrade does not rewrite miner records.
+- Name: 64 characters from `A-Z a-z 0-9 . _ : -`. Bitcoin address: a mainnet bech32, bech32m, or base58 address, at most 128 characters before that check. User agent: 128 characters, the name set plus space `/ + ( )`. Session id: 32 characters from the name set. Pause reason: 256.
+- `sessionStartedAt` is not negative, not before the Bitcoin genesis block, and not more than one day ahead of canister time.
+- An empty push is rejected and does not prune. Two reports in one push cannot share an address and name.
 
 ## Run it
 
@@ -196,7 +202,7 @@ Push two miners in one call:
 icp canister call persepolis_app submitReports '(vec {
   record {
     name = "bitaxe";
-    btcAddress = "bc1qexampleaddress";
+    btcAddress = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
     hashrateHs = 1_000_000_000_000 : nat;
     bestDifficulty = 20_000 : nat;
     userAgent = opt "Bitaxe";
@@ -205,7 +211,7 @@ icp canister call persepolis_app submitReports '(vec {
   };
   record {
     name = "nano3s";
-    btcAddress = "bc1qexampleaddress";
+    btcAddress = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
     hashrateHs = 120_000_000_000_000 : nat;
     bestDifficulty = 5_000_000 : nat;
     userAgent = opt "Antminer Nano 3S";
@@ -220,22 +226,22 @@ Read them back:
 ```bash
 icp canister call persepolis_app getMiners --query '()'
 icp canister call persepolis_app poolStats --query '()'
-icp canister call persepolis_app addressStats '("bc1qexampleaddress")' --query
-icp canister call persepolis_app getMiner '("bc1qexampleaddress", "bitaxe")' --query
-icp canister call persepolis_app hashrateHistory '("bc1qexampleaddress", "bitaxe", null)' --query
+icp canister call persepolis_app addressStats '("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4")' --query
+icp canister call persepolis_app getMiner '("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "bitaxe")' --query
+icp canister call persepolis_app hashrateHistory '("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "bitaxe", null)' --query
 ```
 
 Pause a worker, or the whole canister, then resume. These calls have to come from an admin, and each one needs a reason. `removeMiner` has to come from the installing principal. `getAuditLog` shows what was recorded:
 
 ```bash
-icp canister call persepolis_app pauseMiner '("bc1qexampleaddress", "bitaxe", variant { pause }, "hashrate spike")'
+icp canister call persepolis_app pauseMiner '("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "bitaxe", variant { pause }, "hashrate spike")'
 icp canister call persepolis_app pauseCanister '(variant { pause }, "pool wide abuse")'
 icp canister call persepolis_app poolStats --query '()'
-icp canister call persepolis_app getMiner '("bc1qexampleaddress", "bitaxe")' --query
+icp canister call persepolis_app getMiner '("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "bitaxe")' --query
 icp canister call persepolis_app getAuditLog --query '()'
 icp canister call persepolis_app pauseCanister '(variant { resume }, "abuse stopped")'
-icp canister call persepolis_app pauseMiner '("bc1qexampleaddress", "bitaxe", variant { resume }, "worker cleared")'
-icp canister call persepolis_app removeMiner '("bc1qexampleaddress", "bitaxe", "left the pool")'
+icp canister call persepolis_app pauseMiner '("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "bitaxe", variant { resume }, "worker cleared")'
+icp canister call persepolis_app removeMiner '("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "bitaxe", "left the pool")'
 ```
 
 ```bash

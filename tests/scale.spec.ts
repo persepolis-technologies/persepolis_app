@@ -1,11 +1,12 @@
 import { generateRandomIdentity } from '@dfinity/pic';
+import { workerAddress } from './bech32';
 import { ADDRESS, DAY_MS, report, useCanister } from './support';
 
 const { pic, actor } = useCanister();
 
 function worker(index: number): { name: string; btcAddress: string } {
   const id = String(index).padStart(4, '0');
-  return { name: `m-${id}`, btcAddress: `bc1q${id}` };
+  return { name: `m-${id}`, btcAddress: workerAddress(index) };
 }
 
 describe('report volume', () => {
@@ -62,10 +63,13 @@ describe('report volume', () => {
 
     const miners = await actor().getMiners();
     expect(miners).toHaveLength(1000);
-    expect(miners[0]?.name).toBe('m-0000');
-    expect(miners[999]?.name).toBe('m-0999');
-    expect(miners[500]?.hashrateHs).toBe(501n);
-    expect(miners[500]?.owner.toText()).toBe(callers[500]?.getPrincipal().toText());
+    const byName = new Map(miners.map((miner) => [miner.name, miner]));
+    expect(byName.get('m-0000')?.hashrateHs).toBe(1n);
+    expect(byName.get('m-0999')?.hashrateHs).toBe(1000n);
+    expect(byName.get('m-0500')?.hashrateHs).toBe(501n);
+    expect(byName.get('m-0500')?.owner.toText()).toBe(
+      callers[500]?.getPrincipal().toText(),
+    );
 
     const sample = worker(500);
     const history = await actor().hashrateHistory(sample.btcAddress, sample.name, []);
@@ -99,17 +103,21 @@ describe('report volume', () => {
       totalHashrateHs: 350n,
     });
 
-    const renewedHistory = await actor().hashrateHistory('bc1q0000', 'm-0000', []);
+    const renewedHistory = await actor().hashrateHistory(
+      worker(0).btcAddress,
+      'm-0000',
+      [],
+    );
     expect(renewedHistory[0]?.map((point) => point.hashrateHs)).toEqual([7n]);
-    expect(await actor().getMiner('bc1q0050', 'm-0050')).toEqual([]);
+    expect(await actor().getMiner(worker(50).btcAddress, 'm-0050')).toEqual([]);
 
     const stranger = generateRandomIdentity();
     actor().setIdentity(stranger);
     const taken = await actor().submitReports([
-      report({ name: 'm-0100', btcAddress: 'bc1q0100', hashrateHs: 1n }),
+      report({ name: 'm-0100', btcAddress: worker(100).btcAddress, hashrateHs: 1n }),
     ]);
     expect(taken).toMatchObject({ ok: { accepted: 1n } });
-    expect((await actor().getMiner('bc1q0100', 'm-0100'))[0]?.owner.toText()).toBe(
+    expect((await actor().getMiner(worker(100).btcAddress, 'm-0100'))[0]?.owner.toText()).toBe(
       stranger.getPrincipal().toText(),
     );
     expect((await actor().poolStats()).minerCount).toBe(51n);

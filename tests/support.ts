@@ -3,8 +3,24 @@ import { PocketIc, type Actor } from '@dfinity/pic';
 import { idlFactory, type _SERVICE, type Report } from './declarations/persepolis_app.did';
 import { latestCanisterWasm } from './latest-wasm';
 
-export const ADDRESS = 'bc1qexampleaddress';
-export const OTHER_ADDRESS = 'bc1qsecondaddress';
+/// BIP173 P2WSH. Sorts before `OTHER_ADDRESS`.
+export const ADDRESS =
+  'bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3';
+/// BIP173 P2WPKH.
+export const OTHER_ADDRESS = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+/// BIP350 taproot.
+export const TAPROOT_ADDRESS =
+  'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
+/// Genesis coinbase, mainnet P2PKH.
+export const P2PKH_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+/// Version 0x05 and twenty 0x11 bytes. Mainnet P2SH.
+export const P2SH_ADDRESS = '33FFrcn4Tv1qgGEuXPkkPdr44DuWp3RzPo';
+/// Bitcoin genesis block, 2009-01-03T18:15:05Z, in nanoseconds.
+export const GENESIS_NS = 1_231_006_505_000_000_000n;
+/// Matches `maxSessionSkewNs` in src/limits.mo.
+export const SESSION_SKEW_NS = 86_400_000_000_000n;
+/// 2^128 - 1. Matches `maxBestDifficulty`.
+export const MAX_DIFFICULTY = (1n << 128n) - 1n;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /// Matches `retentionNs` in src/limits.mo: 30 days.

@@ -87,13 +87,22 @@ export interface Report {
   'sessionId' : [] | [string],
   'userAgent' : [] | [string],
 }
-export type ReportProblem = { 'emptyName' : null } |
+export type ReportProblem = { 'duplicateMiner' : null } |
+  { 'emptyName' : null } |
+  { 'negativeSession' : null } |
+  { 'sessionInFuture' : null } |
+  { 'invalidSession' : null } |
+  { 'invalidAddress' : null } |
   { 'sessionTooLong' : null } |
+  { 'sessionTooOld' : null } |
   { 'addressTooLong' : null } |
+  { 'difficultyTooHigh' : null } |
+  { 'invalidName' : null } |
   { 'nameTooLong' : null } |
   { 'hashrateTooHigh' : null } |
   { 'userAgentTooLong' : null } |
-  { 'emptyAddress' : null };
+  { 'emptyAddress' : null } |
+  { 'invalidUserAgent' : null };
 export type Result = { 'ok' : SubmitReceipt } |
   { 'err' : SubmitError };
 export type Result_1 = { 'ok' : null } |
@@ -104,6 +113,7 @@ export type Result_3 = { 'ok' : Array<Principal> } |
   { 'err' : AdminError };
 export type SubmitError = { 'canisterPaused' : null } |
   { 'invalidReport' : { 'index' : bigint, 'problem' : ReportProblem } } |
+  { 'emptyBatch' : null } |
   { 'anonymous' : null } |
   { 'minerPaused' : { 'index' : bigint } } |
   { 'tooManyReports' : null } |

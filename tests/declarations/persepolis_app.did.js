@@ -84,13 +84,22 @@ export const idlFactory = ({ IDL }) => {
   });
   const SubmitReceipt = IDL.Record({ 'at' : IDL.Int, 'accepted' : IDL.Nat });
   const ReportProblem = IDL.Variant({
+    'duplicateMiner' : IDL.Null,
     'emptyName' : IDL.Null,
+    'negativeSession' : IDL.Null,
+    'sessionInFuture' : IDL.Null,
+    'invalidSession' : IDL.Null,
+    'invalidAddress' : IDL.Null,
     'sessionTooLong' : IDL.Null,
+    'sessionTooOld' : IDL.Null,
     'addressTooLong' : IDL.Null,
+    'difficultyTooHigh' : IDL.Null,
+    'invalidName' : IDL.Null,
     'nameTooLong' : IDL.Null,
     'hashrateTooHigh' : IDL.Null,
     'userAgentTooLong' : IDL.Null,
     'emptyAddress' : IDL.Null,
+    'invalidUserAgent' : IDL.Null,
   });
   const SubmitError = IDL.Variant({
     'canisterPaused' : IDL.Null,
@@ -98,6 +107,7 @@ export const idlFactory = ({ IDL }) => {
       'index' : IDL.Nat,
       'problem' : ReportProblem,
     }),
+    'emptyBatch' : IDL.Null,
     'anonymous' : IDL.Null,
     'minerPaused' : IDL.Record({ 'index' : IDL.Nat }),
     'tooManyReports' : IDL.Null,

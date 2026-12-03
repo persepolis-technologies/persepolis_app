@@ -11,6 +11,15 @@ module {
   public let minuteNs = 60_000_000_000;
   /// 10 EH/s. Above this the figure is not a home miner.
   public let maxHashrateHs = 10_000_000_000_000_000_000;
+  /// 2^128 - 1. A larger nat still encodes, then agent-js cannot decode
+  /// getMiners (LEB128 is capped at 8192 bytes; 2^100000 is about 14 KB).
+  /// Stays `Nat`. `Nat64` would narrow stable state and the candid type, and
+  /// a share can pass 2^64.
+  public let maxBestDifficulty : Nat = 0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF;
+  /// Bitcoin genesis block, 2009-01-03T18:15:05Z, in nanoseconds.
+  public let minSessionStartedAt : Int = 1_231_006_505_000_000_000;
+  /// A pool clock may sit a little ahead of canister time. One day.
+  public let maxSessionSkewNs : Int = 86_400_000_000_000;
   public let maxNameChars = 64;
   public let maxAddressChars = 128;
   public let maxUserAgentChars = 128;

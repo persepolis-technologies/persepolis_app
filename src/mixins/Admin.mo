@@ -5,6 +5,7 @@ import Queue "mo:core/Queue";
 import Result "mo:core/Result";
 import Set "mo:core/Set";
 import Time "mo:core/Time";
+import BtcAddress "../lib/BtcAddress";
 import MinerKey "../MinerKey";
 import Limits "../limits";
 import Types "../types";
@@ -29,6 +30,11 @@ mixin (
 
   func rejectUnlessAdmin(caller : Principal) : ?Types.AdminError {
     if (isAdmin(caller)) null else ?#notAdmin;
+  };
+
+  func adminKey(btcAddress : Text, name : Text) : MinerKey.MinerKey = {
+    btcAddress = BtcAddress.lookup(btcAddress);
+    name;
   };
 
   func checkReason(reason : Text) : ?Types.AdminError {
@@ -58,10 +64,11 @@ mixin (
       case (?error) return #err(error);
       case null {};
     };
-    switch (miners.take({ btcAddress; name })) {
+    let key = adminKey(btcAddress, name);
+    switch (miners.take(key)) {
       case null { #err(#unknownMiner) };
       case (?_) {
-        record(caller, #remove, #miner({ btcAddress; name }), reason);
+        record(caller, #remove, #miner(key), reason);
         #ok(());
       };
     };
@@ -76,7 +83,7 @@ mixin (
       case (?error) return #err(error);
       case null {};
     };
-    let key : MinerKey.MinerKey = { btcAddress; name };
+    let key = adminKey(btcAddress, name);
     switch (action) {
       case (#pause) {
         switch (miners.get(key)) {

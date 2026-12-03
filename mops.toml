@@ -16,3 +16,6 @@ path = "deployed/persepolis_app.most"
 
 [dependencies]
 core = "2.7.1"
+
+[dev-dependencies]
+test = "2.1.2"
