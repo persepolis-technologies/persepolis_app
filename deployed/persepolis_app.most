@@ -8,6 +8,14 @@ type AuditEntry__1067814078 =
     reason : Text;
     target : AuditTarget__429405124
   };
+type AuditEntry__165777843 =
+  {
+    action : {#pause; #remove; #resume};
+    at : Int;
+    by : Principal;
+    reason : Text;
+    target : {#canister; #miner : {btcAddress : Text; name : Text}}
+  };
 type AuditEntry__515608627 =
   {
     action : {#pause; #remove; #resume};
@@ -18,10 +26,33 @@ type AuditEntry__515608627 =
   };
 type AuditTarget__429405124 =
   {#canister; #miner : {btcAddress : Text; name : Text}};
+type Control__1061504604 =
+  {
+    var canisterPaused : Bool;
+    var owner : ?Principal;
+    var ownerRecorded : Bool
+  };
 type Data__277324022<T> = {var count : Nat__428897543; elements : [var ?T]};
 type Data__665548332<K, V> =
   {var count : Nat__428897543; kvs : [var ?(K, V)]};
+type FoundBlock__193224161 =
+  {
+    btcAddress : Text;
+    foundAt : Int;
+    height : Nat;
+    name : Text;
+    sessionId : ?Text
+  };
+type FoundBlock__397977202 =
+  {
+    btcAddress : Text;
+    foundAt : Int;
+    height : Nat;
+    name : Text;
+    sessionId : ?Text
+  };
 type HashratePoint__166665067 = {at : Int; hashrateHs : Nat};
+type HashratePoint__486134394 = {at : Int; hashrateHs : Nat};
 type HashratePoint__909982804 = {at : Int; hashrateHs : Nat};
 type Internal__537712869<T> =
   {children : [var ?Node__876482753<T>]; data : Data__277324022<T>};
@@ -34,7 +65,22 @@ type Map__30440623<K, V> =
 type Map__325781230<K, V> = Map__51224778<K, V>;
 type Map__51224778<K, V> = Map__30440623<K, V>;
 type MinerKey__169541119 = {btcAddress : Text; name : Text};
+type MinerKey__287570439 = {btcAddress : Text; name : Text};
 type MinerKey__69495110 = {btcAddress : Text; name : Text};
+type Miner__127841591 =
+  {
+    var bestDifficulty : Nat;
+    btcAddress : Text;
+    firstSeen : Int;
+    var hashrateHs : Nat;
+    var lastSeen : Int;
+    name : Text;
+    owner : Principal;
+    samples : Queue__782403922<HashratePoint__486134394>;
+    var sessionId : ?Text;
+    var sessionStartedAt : ?Int;
+    var userAgent : ?Text
+  };
 type Miner__419954511 =
   {
     var bestDifficulty : Nat;
@@ -78,6 +124,15 @@ type NewActor__352659581 =
     miners : Map__325781230<MinerKey__69495110, Miner__419954511>;
     pausedMiners : Set__249752502<MinerKey__69495110>
   };
+type NewActor__711007147 =
+  {
+    admins : Set__249752502<Principal>;
+    auditLog : Queue__782403922<AuditEntry__165777843>;
+    blocks : Map__325781230<Nat, FoundBlock__193224161>;
+    control : Control__1061504604;
+    miners : Map__325781230<MinerKey__287570439, Miner__127841591>;
+    pausedMiners : Set__249752502<MinerKey__287570439>
+  };
 type Node__400757006<K, V> =
   {#internal : Internal__617616743<K, V>; #leaf : Leaf__911158411<K, V>};
 type Node__554844541<T> =
@@ -88,6 +143,14 @@ type Node__554844541<T> =
   };
 type Node__876482753<T> =
   {#internal : Internal__537712869<T>; #leaf : Leaf__570720396<T>};
+type OldActor__423190222 =
+  {
+    admins : Set__249752502<Principal>;
+    auditLog : Queue__782403922<AuditEntry__165777843>;
+    control : Control__1061504604;
+    miners : Map__325781230<MinerKey__287570439, Miner__127841591>;
+    pausedMiners : Set__249752502<MinerKey__287570439>
+  };
 type OldActor__706616101 = {};
 type Queue__74118042<T> =
   {
@@ -100,7 +163,8 @@ type Set__249752502<T> = Set__823190936<T>;
 type Set__823190936<T> =
   {var root : Node__876482753<T>; var size : Nat__428897543};
 {
-  "20261201_205300" : (_old : OldActor__706616101) -> NewActor__352659581
+  "20261201_205300" : (_old : OldActor__706616101) -> NewActor__352659581;
+  "20261204_190000" : (old : OldActor__423190222) -> NewActor__711007147
 }
 actor  {
   stable admins :
@@ -109,6 +173,11 @@ actor  {
     {
       var back : ?Node__554844541<AuditEntry__1067814078>;
       var front : ?Node__554844541<AuditEntry__1067814078>;
+      var size : Nat__428897543
+    };
+  stable blocks :
+    {
+      var root : Node__400757006<Nat, FoundBlock__397977202>;
       var size : Nat__428897543
     };
   stable control :
