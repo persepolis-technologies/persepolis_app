@@ -9,10 +9,13 @@ Hashrate is hashes per second, the same unit as Public Pool's `workers[].hashRat
 | Endpoint | Kind | What it does |
 |---|---|---|
 | `submitReports` | update | One push of up to 100 miners. Each report has its own name, Bitcoin address, and hashrate. Returns how many were accepted and the canister time. Refused while the canister or that miner is paused. |
+| `submitBlocks` | update | One push of up to 100 Bitcoin blocks found on the caller's Public Pool. A block is stored only when that caller already has a miner at the address. The same block can be pushed again. A different miner at the same height is rejected. |
 | `getMiners` | query | Every stored miner, ordered by address then name. Each entry includes the name, hashrate, whether it was heard from in the last three minutes, and whether an admin has paused it. |
 | `getMiner` | query | One miner by Bitcoin address and name, including whether it is paused. Empty if that worker is unknown or older than 30 days. |
 | `hashrateHistory` | query | That miner's chart. Pass `since` to start later than the 30-day window. |
 | `poolStats` | query | Miner count, how many are live, address count, the live hashrate total, and whether the canister is paused. |
+| `getBlocks` | query | Every stored Bitcoin block, newest height first. |
+| `getBlocksByAddress` | query | The blocks found by one Bitcoin address, newest height first. |
 | `addressStats` | query | The same totals for one Bitcoin address, plus the best difficulty seen there. |
 | `removeMiner` | update | Installing principal only. Delete one miner by Bitcoin address and name. Requires a reason. |
 | `pauseMiner` | update | Admin. Pause or resume one miner. Requires a reason. A paused miner cannot push. Its chart stays. |
@@ -62,6 +65,40 @@ type SubmitError = variant {
 A rejected push does not apply its reports. `invalidReport.index`, `notOwner.index`, and `minerPaused.index` point at the report in the list that failed.
 
 `canisterPaused` means an admin has paused the whole canister, so no push is accepted. An anonymous caller still gets `anonymous`. `minerPaused` means that worker is paused. The rest of the batch is not written.
+
+### `submitBlocks`
+
+```candid
+submitBlocks : (vec BlockReport) -> (variant { ok : SubmitReceipt; err : SubmitBlocksError })
+
+type BlockReport = record {
+  btcAddress : text;
+  name : text;
+  height : nat;
+  sessionId : opt text;
+};
+```
+
+`name` is the worker that found the block, `worker` on Public Pool's `blocksFound`. `btcAddress` is `minerAddress`. `height` is the block height, from 1 through 10,000,000. `sessionId` is optional and uses the same rules as a miner session.
+
+The caller has to already own a miner at that address. An address with no stored miner is `unknownAddress`. A miner owned by someone else is `notOwner`. Pushing the same height, address, and worker again is accepted and does not change the stored time or session. Pushing that height for a different address or worker is `blockConflict`. A rejected batch writes nothing.
+
+`foundAt` is the canister time of the first accepted push. Public Pool's block list does not include a timestamp. The block stays stored after the miner is removed or ages out of the 30-day window.
+
+```candid
+type BlockView = record {
+  btcAddress : text;
+  name : text;
+  height : nat;
+  sessionId : opt text;
+  foundAt : int;
+};
+
+getBlocks : () -> (vec BlockView) query;
+getBlocksByAddress : (text) -> (vec BlockView) query;
+```
+
+A paused canister refuses block pushes too. `getBlocks` and `getBlocksByAddress` still answer.
 
 ### `getMiners` and `getMiner`
 
@@ -178,6 +215,7 @@ getAuditLog : () -> (variant { ok : vec AuditEntry; err : AdminError }) query;
 - Name: 64 characters from `A-Z a-z 0-9 . _ : -`. Bitcoin address: a mainnet bech32, bech32m, or base58 address, at most 128 characters before that check. User agent: 128 characters, the name set plus space `/ + ( )`. Session id: 32 characters from the name set. Pause reason: 256.
 - `sessionStartedAt` is not negative, not before the Bitcoin genesis block, and not more than one day ahead of canister time.
 - An empty push is rejected and does not prune. Two reports in one push cannot share an address and name.
+- A found block is kept on its own. Deleting a miner, or letting it age out, does not delete the block. The same height cannot be stored twice.
 
 ## Setup
 
@@ -226,7 +264,7 @@ icp network start -d
 icp deploy
 ```
 
-`icp deploy` upgrades a canister that is already installed. The upgrade keeps miners, admins, pause flags, the owner, and the audit log. After it finishes, read `poolStats` and `getMiners` and confirm the counts you expect are still there. The same command with `-e ic` upgrades the live canister.
+`icp deploy` upgrades a canister that is already installed. The upgrade keeps miners, found blocks, admins, pause flags, the owner, and the audit log. After it finishes, read `poolStats` and `getMiners` and confirm the counts you expect are still there. The same command with `-e ic` upgrades the live canister.
 
 `--mode reinstall` wipes that state and installs from empty. Use it on a local canister while there is nothing to keep, or in the rare case where you mean to throw the pool away. Leave it alone once real miners are reporting.
 
@@ -288,7 +326,7 @@ icp network stop
 
 ## Tests
 
-`npm test` runs Jest. Global setup runs `icp build`, then the suites install that wasm in PocketIC. PocketIC comes from the `@dfinity/pic` install. The suites cover report validation, pool queries, the 30-day window, a push from 1,000 separate callers, and the admin pause, remove, and audit log.
+`npm test` runs Jest. Global setup runs `icp build`, then the suites install that wasm in PocketIC. PocketIC comes from the `@dfinity/pic` install. The suites cover report validation, found blocks, pool queries, the 30-day window, a push from 1,000 separate callers, and the admin pause, remove, and audit log.
 
 ## Editor
 

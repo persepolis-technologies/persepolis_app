@@ -1,6 +1,8 @@
+import Array "mo:core/Array";
 import List "mo:core/List";
 import Map "mo:core/Map";
 import Nat "mo:core/Nat";
+import Order "mo:core/Order";
 import Principal "mo:core/Principal";
 import Queue "mo:core/Queue";
 import Result "mo:core/Result";
@@ -18,6 +20,7 @@ mixin (
   miners : Map.Map<MinerKey.MinerKey, Types.Miner>,
   pausedMiners : Set.Set<MinerKey.MinerKey>,
   control : Types.Control,
+  blocks : Map.Map<Nat, Types.FoundBlock>,
 ) {
   /// A value stored before the cap still has to decode in agent-js.
   func publishedDifficulty(value : Nat) : Nat {
@@ -186,6 +189,121 @@ mixin (
     });
   };
 
+  /// `#owner` when this caller has a miner at the address.
+  /// `#other` when miners are stored there for someone else.
+  /// `#none` when the address is not stored.
+  func addressOwner(caller : Principal, btcAddress : Text) : {
+    #owner;
+    #other;
+    #none;
+  } {
+    var other = false;
+    for ((_, miner) in miners.entries()) {
+      if (miner.btcAddress == btcAddress) {
+        if (miner.owner == caller) return #owner;
+        other := true;
+      };
+    };
+    if (other) { #other } else { #none };
+  };
+
+  func sameBlock(stored : Types.FoundBlock, block : Validate.CheckedBlock) : Bool {
+    stored.btcAddress == block.btcAddress and stored.name == block.name;
+  };
+
+  func toBlock(block : Types.FoundBlock) : Types.BlockView = {
+    height = block.height;
+    btcAddress = block.btcAddress;
+    name = block.name;
+    sessionId = block.sessionId;
+    foundAt = block.foundAt;
+  };
+
+  func newestFirst(a : Types.BlockView, b : Types.BlockView) : Order.Order {
+    Nat.compare(b.height, a.height);
+  };
+
+  /// Records Bitcoin blocks found on the caller's Public Pool.
+  /// The same height, address, and worker can be pushed again. A different
+  /// miner at that height is rejected, and nothing in the batch is written.
+  /// Blocks are not removed when the worker falls out of the 30-day window.
+  public shared ({ caller }) func submitBlocks(reports : [Types.BlockReport]) : async Result.Result<Types.SubmitReceipt, Types.SubmitBlocksError> {
+    if (caller.isAnonymous()) {
+      return #err(#anonymous);
+    };
+    if (control.canisterPaused) {
+      return #err(#canisterPaused);
+    };
+    if (reports.size() == 0) {
+      return #err(#emptyBatch);
+    };
+    if (reports.size() > Limits.maxBlocks) {
+      return #err(#tooManyBlocks);
+    };
+
+    let now = Time.now();
+    let checked = List.empty<Validate.CheckedBlock>();
+    let seen = Set.empty<Nat>();
+    var index = 0;
+    for (report in reports.values()) {
+      switch (Validate.checkBlock(report)) {
+        case (#err(problem)) {
+          return #err(#invalidBlock({ index; problem }));
+        };
+        case (#ok(item)) {
+          if (seen.contains(item.height)) {
+            return #err(#invalidBlock({ index; problem = #duplicateBlock }));
+          };
+          seen.add(item.height);
+          checked.add(item);
+        };
+      };
+      index += 1;
+    };
+
+    prune(now);
+
+    index := 0;
+    for (block in checked.values()) {
+      switch (addressOwner(caller, block.btcAddress)) {
+        case (#none) return #err(#unknownAddress({ index }));
+        case (#other) return #err(#notOwner({ index }));
+        case (#owner) {};
+      };
+      switch (blocks.get(block.height)) {
+        case (?stored) {
+          if (not sameBlock(stored, block)) {
+            return #err(#blockConflict({ index }));
+          };
+        };
+        case null {};
+      };
+      index += 1;
+    };
+
+    for (block in checked.values()) {
+      switch (blocks.get(block.height)) {
+        case (?_) {};
+        case null {
+          blocks.add(
+            block.height,
+            {
+              height = block.height;
+              btcAddress = block.btcAddress;
+              name = block.name;
+              sessionId = block.sessionId;
+              foundAt = now;
+            },
+          );
+        };
+      };
+    };
+    #ok({
+      accepted = reports.size();
+      at = now;
+    });
+  };
+
   public query func poolStats() : async Types.PoolStats {
     let now = Time.now();
     var minerCount = 0;
@@ -289,5 +407,24 @@ mixin (
         ?kept.toArray();
       };
     };
+  };
+
+  public query func getBlocks() : async [Types.BlockView] {
+    let views = List.empty<Types.BlockView>();
+    for ((_, block) in blocks.entries()) {
+      views.add(toBlock(block));
+    };
+    Array.sort(views.toArray(), newestFirst);
+  };
+
+  public query func getBlocksByAddress(btcAddress : Text) : async [Types.BlockView] {
+    let wanted = BtcAddress.lookup(btcAddress);
+    let views = List.empty<Types.BlockView>();
+    for ((_, block) in blocks.entries()) {
+      if (block.btcAddress == wanted) {
+        views.add(toBlock(block));
+      };
+    };
+    Array.sort(views.toArray(), newestFirst);
   };
 };

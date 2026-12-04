@@ -1,6 +1,6 @@
 import type { Principal } from '@icp-sdk/core/principal';
 import { PocketIc, type Actor } from '@dfinity/pic';
-import { idlFactory, type _SERVICE, type Report } from './declarations/persepolis_app.did';
+import { idlFactory, type _SERVICE, type BlockReport, type Report } from './declarations/persepolis_app.did';
 import { latestCanisterWasm } from './latest-wasm';
 
 /// BIP173 P2WSH. Sorts before `OTHER_ADDRESS`.
@@ -25,6 +25,16 @@ export const MAX_DIFFICULTY = (1n << 128n) - 1n;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /// Matches `retentionNs` in src/limits.mo: 30 days.
 export const RETENTION_NS = 2_592_000_000_000_000n;
+
+export function foundBlock(
+  fields: Partial<BlockReport> & Pick<BlockReport, 'name' | 'height'>,
+): BlockReport {
+  return {
+    btcAddress: ADDRESS,
+    sessionId: ['abcd1234'],
+    ...fields,
+  };
+}
 
 export function report(fields: Partial<Report> & Pick<Report, 'name' | 'hashrateHs'>): Report {
   return {

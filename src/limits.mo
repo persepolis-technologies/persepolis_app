@@ -5,6 +5,12 @@ module {
   public let maxSamples = 43_200;
   /// Reports accepted in one update. An Umbrel pushes each worker once a minute.
   public let maxReports = 100;
+  /// Found blocks accepted in one update. A home pool finds these rarely.
+  public let maxBlocks = 100;
+  /// Height 0 is not a block a pool can find.
+  public let minBlockHeight = 1;
+  /// Past year 2160 at ten minutes a block. A larger height is not a real find.
+  public let maxBlockHeight = 10_000_000;
   /// A miner is live when a sample arrived within this window.
   public let activeWindowNs = 180_000_000_000;
   /// Chart bucket. One point is kept per minute, `floor(time / minuteNs)`.

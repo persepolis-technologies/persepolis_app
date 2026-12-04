@@ -38,6 +38,34 @@ module {
     sessionStartedAt : ?Int;
   };
 
+  /// One Bitcoin block a Public Pool worker found.
+  /// `height`, `btcAddress`, and `name` come from `blocksFound` on `GET /api/pool`:
+  /// `height`, `minerAddress`, and `worker`. `sessionId` is that same record.
+  /// The pool does not send the time, so `foundAt` is the canister time of the first push.
+  /// A block stays after the worker ages out of the 30-day miner window.
+  public type FoundBlock = {
+    height : Nat;
+    btcAddress : Text;
+    name : Text;
+    sessionId : ?Text;
+    foundAt : Int;
+  };
+
+  public type BlockReport = {
+    btcAddress : Text;
+    name : Text;
+    height : Nat;
+    sessionId : ?Text;
+  };
+
+  public type BlockView = {
+    height : Nat;
+    btcAddress : Text;
+    name : Text;
+    sessionId : ?Text;
+    foundAt : Int;
+  };
+
   public type ReportProblem = {
     #emptyName;
     #emptyAddress;
@@ -56,6 +84,36 @@ module {
     #sessionInFuture;
     /// This address and name already appeared earlier in the same batch.
     #duplicateMiner;
+  };
+
+  public type BlockProblem = {
+    #emptyName;
+    #emptyAddress;
+    #nameTooLong;
+    #addressTooLong;
+    #sessionTooLong;
+    #invalidName;
+    #invalidAddress;
+    #invalidSession;
+    #heightTooLow;
+    #heightTooHigh;
+    /// This height already appeared earlier in the same batch.
+    #duplicateBlock;
+  };
+
+  public type SubmitBlocksError = {
+    #anonymous;
+    #tooManyBlocks;
+    /// No blocks. Nothing is read or written.
+    #emptyBatch;
+    #invalidBlock : { index : Nat; problem : BlockProblem };
+    /// A miner for this address is stored, and this caller does not own it.
+    #notOwner : { index : Nat };
+    /// No stored miner for this address, so the block cannot be attributed.
+    #unknownAddress : { index : Nat };
+    /// This height is already stored for a different address or worker.
+    #blockConflict : { index : Nat };
+    #canisterPaused;
   };
 
   public type SubmitError = {

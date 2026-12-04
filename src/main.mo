@@ -13,6 +13,7 @@ shared ({ caller = owner }) actor class Persepolis() = this {
   let pausedMiners : Set.Set<MinerKey.MinerKey>;
   let control : Types.Control;
   let auditLog : Queue.Queue<Types.AuditEntry>;
+  let blocks : Map.Map<Nat, Types.FoundBlock>;
 
   // Built-in admin. Recorded on each start.
   admins.add(
@@ -28,5 +29,5 @@ shared ({ caller = owner }) actor class Persepolis() = this {
   };
 
   include AdminMixin(miners, admins, pausedMiners, control, auditLog);
-  include MinersMixin(miners, pausedMiners, control);
+  include MinersMixin(miners, pausedMiners, control, blocks);
 };

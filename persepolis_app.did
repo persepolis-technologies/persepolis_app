@@ -16,20 +16,39 @@ type SubmitError =
    notOwner: record {index: nat;};
    tooManyReports;
  };
-type Result_3 = 
+type SubmitBlocksError = 
+ variant {
+   anonymous;
+   blockConflict: record {index: nat;};
+   canisterPaused;
+   emptyBatch;
+   invalidBlock: record {
+                   index: nat;
+                   problem: BlockProblem;
+                 };
+   notOwner: record {index: nat;};
+   tooManyBlocks;
+   unknownAddress: record {index: nat;};
+ };
+type Result_4 = 
  variant {
    err: AdminError;
    ok: vec principal;
  };
-type Result_2 = 
+type Result_3 = 
  variant {
    err: AdminError;
    ok: vec AuditEntry;
  };
-type Result_1 = 
+type Result_2 = 
  variant {
    err: AdminError;
    ok;
+ };
+type Result_1 = 
+ variant {
+   err: SubmitBlocksError;
+   ok: SubmitReceipt;
  };
 type Result = 
  variant {
@@ -77,17 +96,20 @@ type PoolStats =
 type Persepolis = 
  service {
    addressStats: (btcAddress: text) -> (AddressStats) query;
-   getAdmins: () -> (Result_3) query;
-   getAuditLog: () -> (Result_2) query;
+   getAdmins: () -> (Result_4) query;
+   getAuditLog: () -> (Result_3) query;
+   getBlocks: () -> (vec BlockView) query;
+   getBlocksByAddress: (btcAddress: text) -> (vec BlockView) query;
    getMiner: (btcAddress: text, name: text) -> (opt MinerView) query;
    getMiners: () -> (vec MinerView) query;
    hashrateHistory: (btcAddress: text, name: text, since: opt int) ->
     (opt vec HashratePoint) query;
-   pauseCanister: (action: Pause, reason: text) -> (Result_1);
+   pauseCanister: (action: Pause, reason: text) -> (Result_2);
    pauseMiner: (btcAddress: text, name: text, action: Pause, reason: 
-    text) -> (Result_1);
+    text) -> (Result_2);
    poolStats: () -> (PoolStats) query;
-   removeMiner: (btcAddress: text, name: text, reason: text) -> (Result_1);
+   removeMiner: (btcAddress: text, name: text, reason: text) -> (Result_2);
+   submitBlocks: (reports: vec BlockReport) -> (Result_1);
    submitReports: (reports: vec Report) -> (Result);
  };
 type Pause = 
@@ -114,6 +136,35 @@ type HashratePoint =
  record {
    at: int;
    hashrateHs: nat;
+ };
+type BlockView = 
+ record {
+   btcAddress: text;
+   foundAt: int;
+   height: nat;
+   name: text;
+   sessionId: opt text;
+ };
+type BlockReport = 
+ record {
+   btcAddress: text;
+   height: nat;
+   name: text;
+   sessionId: opt text;
+ };
+type BlockProblem = 
+ variant {
+   addressTooLong;
+   duplicateBlock;
+   emptyAddress;
+   emptyName;
+   heightTooHigh;
+   heightTooLow;
+   invalidAddress;
+   invalidName;
+   invalidSession;
+   nameTooLong;
+   sessionTooLong;
  };
 type AuditTarget = 
  variant {

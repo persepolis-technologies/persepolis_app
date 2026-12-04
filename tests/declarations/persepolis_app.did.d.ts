@@ -37,6 +37,30 @@ export type AuditTarget = {
     'miner' : { 'name' : string, 'btcAddress' : string }
   } |
   { 'canister' : null };
+export type BlockProblem = { 'emptyName' : null } |
+  { 'heightTooLow' : null } |
+  { 'heightTooHigh' : null } |
+  { 'invalidSession' : null } |
+  { 'invalidAddress' : null } |
+  { 'sessionTooLong' : null } |
+  { 'addressTooLong' : null } |
+  { 'duplicateBlock' : null } |
+  { 'invalidName' : null } |
+  { 'nameTooLong' : null } |
+  { 'emptyAddress' : null };
+export interface BlockReport {
+  'height' : bigint,
+  'name' : string,
+  'btcAddress' : string,
+  'sessionId' : [] | [string],
+}
+export interface BlockView {
+  'height' : bigint,
+  'name' : string,
+  'foundAt' : bigint,
+  'btcAddress' : string,
+  'sessionId' : [] | [string],
+}
 export interface HashratePoint { 'at' : bigint, 'hashrateHs' : bigint }
 export interface MinerView {
   'firstSeen' : bigint,
@@ -56,18 +80,21 @@ export type Pause = { 'resume' : null } |
   { 'pause' : null };
 export interface Persepolis {
   'addressStats' : ActorMethod<[string], AddressStats>,
-  'getAdmins' : ActorMethod<[], Result_3>,
-  'getAuditLog' : ActorMethod<[], Result_2>,
+  'getAdmins' : ActorMethod<[], Result_4>,
+  'getAuditLog' : ActorMethod<[], Result_3>,
+  'getBlocks' : ActorMethod<[], Array<BlockView>>,
+  'getBlocksByAddress' : ActorMethod<[string], Array<BlockView>>,
   'getMiner' : ActorMethod<[string, string], [] | [MinerView]>,
   'getMiners' : ActorMethod<[], Array<MinerView>>,
   'hashrateHistory' : ActorMethod<
     [string, string, [] | [bigint]],
     [] | [Array<HashratePoint>]
   >,
-  'pauseCanister' : ActorMethod<[Pause, string], Result_1>,
-  'pauseMiner' : ActorMethod<[string, string, Pause, string], Result_1>,
+  'pauseCanister' : ActorMethod<[Pause, string], Result_2>,
+  'pauseMiner' : ActorMethod<[string, string, Pause, string], Result_2>,
   'poolStats' : ActorMethod<[], PoolStats>,
-  'removeMiner' : ActorMethod<[string, string, string], Result_1>,
+  'removeMiner' : ActorMethod<[string, string, string], Result_2>,
+  'submitBlocks' : ActorMethod<[Array<BlockReport>], Result_1>,
   'submitReports' : ActorMethod<[Array<Report>], Result>,
 }
 export interface PoolStats {
@@ -105,12 +132,22 @@ export type ReportProblem = { 'duplicateMiner' : null } |
   { 'invalidUserAgent' : null };
 export type Result = { 'ok' : SubmitReceipt } |
   { 'err' : SubmitError };
-export type Result_1 = { 'ok' : null } |
+export type Result_1 = { 'ok' : SubmitReceipt } |
+  { 'err' : SubmitBlocksError };
+export type Result_2 = { 'ok' : null } |
   { 'err' : AdminError };
-export type Result_2 = { 'ok' : Array<AuditEntry> } |
+export type Result_3 = { 'ok' : Array<AuditEntry> } |
   { 'err' : AdminError };
-export type Result_3 = { 'ok' : Array<Principal> } |
+export type Result_4 = { 'ok' : Array<Principal> } |
   { 'err' : AdminError };
+export type SubmitBlocksError = { 'canisterPaused' : null } |
+  { 'emptyBatch' : null } |
+  { 'unknownAddress' : { 'index' : bigint } } |
+  { 'invalidBlock' : { 'index' : bigint, 'problem' : BlockProblem } } |
+  { 'anonymous' : null } |
+  { 'notOwner' : { 'index' : bigint } } |
+  { 'blockConflict' : { 'index' : bigint } } |
+  { 'tooManyBlocks' : null };
 export type SubmitError = { 'canisterPaused' : null } |
   { 'invalidReport' : { 'index' : bigint, 'problem' : ReportProblem } } |
   { 'emptyBatch' : null } |
