@@ -42,8 +42,10 @@ module {
   };
 
   /// One Bitcoin block a Public Pool worker found.
-  /// `height`, `btcAddress`, and `name` come from `blocksFound` on `GET /api/pool`:
-  /// `height`, `minerAddress`, and `worker`. `sessionId` is that same record.
+  /// `height` and `btcAddress` come from `blocksFound` on `GET /api/pool`.
+  /// `name` is that record's `worker`. When the pool stored the default name
+  /// `worker`, the Umbrel sends the device name instead, such as `cgminer`.
+  /// `sessionId` is that same record.
   /// The pool does not send the time, so `foundAt` is the canister time of the first push.
   /// A block stays after the worker ages out of the 30-day miner window.
   public type FoundBlock = {
@@ -114,7 +116,7 @@ module {
     #notOwner : { index : Nat };
     /// No stored miner for this address, so the block cannot be attributed.
     #unknownAddress : { index : Nat };
-    /// This height is already stored for a different address or worker.
+    /// This height is already stored for a different address.
     #blockConflict : { index : Nat };
     #canisterPaused;
   };

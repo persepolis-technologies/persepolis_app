@@ -9,7 +9,7 @@ Hashrate is hashes per second, the same unit as Public Pool's `workers[].hashRat
 | Endpoint | Kind | What it does |
 |---|---|---|
 | `submitReports` | update | One push of up to 100 miners. Each report has its own name, Bitcoin address, and hashrate. Returns how many were accepted and the canister time. Refused while the canister or that miner is paused. |
-| `submitBlocks` | update | One push of up to 100 Bitcoin blocks found on the caller's Public Pool. A block is stored only when that caller already has a miner at the address. The same block can be pushed again. A different miner at the same height is rejected. |
+| `submitBlocks` | update | One push of up to 100 Bitcoin blocks found on the caller's Public Pool. A block is stored only when that caller already has a miner at the address. The same block can be pushed again, and a new name for that address replaces the stored name. A different address at the same height is rejected. |
 | `getMiners` | query | Every stored miner, ordered by address then name. Each entry includes the name, hashrate, whether it was heard from in the last three minutes, and whether an admin has paused it. |
 | `getMiner` | query | One miner by Bitcoin address and name, including whether it is paused. Empty if that worker is unknown or older than 30 days. |
 | `hashrateHistory` | query | That miner's chart. Pass `since` to start later than the 30-day window. |
@@ -79,9 +79,9 @@ type BlockReport = record {
 };
 ```
 
-`name` is the worker that found the block, `worker` on Public Pool's `blocksFound`. `btcAddress` is `minerAddress`. `height` is the block height, from 1 through 10,000,000. `sessionId` is optional and uses the same rules as a miner session.
+`name` is the worker that found the block, `worker` on Public Pool's `blocksFound`. When that name is the default `worker`, the Umbrel sends the device name instead, such as `cgminer`. `btcAddress` is `minerAddress`. `height` is the block height, from 1 through 10,000,000. `sessionId` is optional and uses the same rules as a miner session.
 
-The caller has to already own a miner at that address. An address with no stored miner is `unknownAddress`. A miner owned by someone else is `notOwner`. Pushing the same height, address, and worker again is accepted and does not change the stored time or session. Pushing that height for a different address or worker is `blockConflict`. A rejected batch writes nothing.
+The caller has to already own a miner at that address. An address with no stored miner is `unknownAddress`. A miner owned by someone else is `notOwner`. Pushing the same height and address again is accepted. The same worker name leaves the stored time and session as they were. A new worker name on that address replaces the stored name and keeps the original time. Pushing that height for a different address is `blockConflict`. A rejected batch writes nothing.
 
 `foundAt` is the canister time of the first accepted push. Public Pool's block list does not include a timestamp. The block stays stored after the miner is removed or ages out of the 30-day window.
 

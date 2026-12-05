@@ -207,8 +207,8 @@ mixin (
     if (other) { #other } else { #none };
   };
 
-  func sameBlock(stored : Types.FoundBlock, block : Validate.CheckedBlock) : Bool {
-    stored.btcAddress == block.btcAddress and stored.name == block.name;
+  func sameAddress(stored : Types.FoundBlock, block : Validate.CheckedBlock) : Bool {
+    stored.btcAddress == block.btcAddress;
   };
 
   func toBlock(block : Types.FoundBlock) : Types.BlockView = {
@@ -224,9 +224,11 @@ mixin (
   };
 
   /// Records Bitcoin blocks found on the caller's Public Pool.
-  /// The same height, address, and worker can be pushed again. A different
-  /// miner at that height is rejected, and nothing in the batch is written.
-  /// Blocks are not removed when the worker falls out of the 30-day window.
+  /// The same height and address can be pushed again. A new worker name on
+  /// that address replaces the stored name and keeps the original time.
+  /// A different address at that height is rejected, and nothing in the batch
+  /// is written. Blocks are not removed when the worker falls out of the
+  /// 30-day window.
   public shared ({ caller }) func submitBlocks(reports : [Types.BlockReport]) : async Result.Result<Types.SubmitReceipt, Types.SubmitBlocksError> {
     if (caller.isAnonymous()) {
       return #err(#anonymous);
@@ -272,7 +274,7 @@ mixin (
       };
       switch (blocks.get(block.height)) {
         case (?stored) {
-          if (not sameBlock(stored, block)) {
+          if (not sameAddress(stored, block)) {
             return #err(#blockConflict({ index }));
           };
         };
@@ -283,7 +285,20 @@ mixin (
 
     for (block in checked.values()) {
       switch (blocks.get(block.height)) {
-        case (?_) {};
+        case (?stored) {
+          if (stored.name != block.name) {
+            ignore blocks.replace(
+              block.height,
+              {
+                height = stored.height;
+                btcAddress = stored.btcAddress;
+                name = block.name;
+                sessionId = block.sessionId;
+                foundAt = stored.foundAt;
+              },
+            );
+          };
+        };
         case null {
           blocks.add(
             block.height,

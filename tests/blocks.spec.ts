@@ -45,21 +45,45 @@ describe('found blocks', () => {
     ]);
   });
 
-  it('rejects a different miner at a stored height and leaves the batch unwritten', async () => {
+  it('rejects a different address at a stored height and leaves the batch unwritten', async () => {
     actor().setIdentity(alice);
     await actor().submitReports([
       report({ name: 'bitaxe', hashrateHs: 1n }),
-      report({ name: 'nano', hashrateHs: 1n }),
+      report({ name: 'nano', btcAddress: OTHER_ADDRESS, hashrateHs: 1n }),
     ]);
     await actor().submitBlocks([foundBlock({ name: 'bitaxe', height: 900_000n })]);
 
     const conflict = await actor().submitBlocks([
-      foundBlock({ name: 'nano', height: 900_001n }),
-      foundBlock({ name: 'nano', height: 900_000n }),
+      foundBlock({ name: 'nano', btcAddress: OTHER_ADDRESS, height: 900_001n }),
+      foundBlock({ name: 'nano', btcAddress: OTHER_ADDRESS, height: 900_000n }),
     ]);
     expect(conflict).toEqual({ err: { blockConflict: { index: 1n } } });
     expect(await actor().getBlocks()).toEqual([
       expect.objectContaining({ height: 900_000n, name: 'bitaxe' }),
+    ]);
+  });
+
+  it('replaces the stored name when the same address sends a new one', async () => {
+    actor().setIdentity(alice);
+    await actor().submitReports([
+      report({ name: 'worker', hashrateHs: 1n }),
+      report({ name: 'cgminer', hashrateHs: 1n }),
+    ]);
+    await actor().submitBlocks([foundBlock({ name: 'worker', height: 900_000n, sessionId: ['aaaa1111'] })]);
+    const foundAt = (await actor().getBlocks())[0]?.foundAt;
+
+    const updated = await actor().submitBlocks([
+      foundBlock({ name: 'cgminer', height: 900_000n, sessionId: ['bbbb2222'] }),
+    ]);
+    expect(updated).toMatchObject({ ok: { accepted: 1n } });
+    expect(await actor().getBlocks()).toEqual([
+      {
+        btcAddress: ADDRESS,
+        name: 'cgminer',
+        height: 900_000n,
+        sessionId: ['bbbb2222'],
+        foundAt,
+      },
     ]);
   });
 
