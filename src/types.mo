@@ -23,6 +23,9 @@ module {
   };
 
   /// What an Umbrel sends for one Public Pool worker.
+  /// `name` is the stratum worker name. Public Pool stores `worker` when the
+  /// miner did not set one, and shows the device (its user agent) on the pool
+  /// page. The Umbrel sends that device name in that case, such as `cgminer`.
   /// `hashrateHs` is `workers[].hashRate` from `GET /api/client/:address`, in hashes per second.
   /// `bestDifficulty` is that worker's best share, floored. Values above 2^128 - 1 are rejected.
   /// `sessionStartedAt`, when sent, is the pool session start in nanoseconds.

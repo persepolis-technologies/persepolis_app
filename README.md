@@ -43,7 +43,7 @@ type Report = record {
 };
 ```
 
-`name` is the worker name from the pool, such as `bitaxe` or `nano3s`. It is 1 to 64 characters from `A-Z`, `a-z`, `0-9`, and `._:-`. The name and the Bitcoin address together identify the miner. The caller principal owns that miner; a different caller cannot update it. An anonymous caller is rejected.
+`name` is the worker name from the pool, such as `bitaxe` or `nano3s`. Public Pool stores `worker` when the miner did not set one, and shows the device name on its own page. The Umbrel sends that device name in that case, such as `cgminer`. It is 1 to 64 characters from `A-Z`, `a-z`, `0-9`, and `._:-`. The name and the Bitcoin address together identify the miner. The caller principal owns that miner; a different caller cannot update it. An anonymous caller is rejected.
 
 `btcAddress` is a mainnet address: bech32 (`bc1q`), bech32m (`bc1p`), or base58 (`1` or `3`). Bech32 is stored in lowercase, so `BC1Q...` and `bc1q...` are the same miner. Base58 keeps its original case. A batch that repeats an address and name is rejected, and so is an empty batch.
 
