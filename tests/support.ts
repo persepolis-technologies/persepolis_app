@@ -43,6 +43,7 @@ export function report(fields: Partial<Report> & Pick<Report, 'name' | 'hashrate
     userAgent: ['Antminer S21'],
     sessionId: ['sess0001'],
     sessionStartedAt: [],
+    deviceCount: [],
     ...fields,
   };
 }

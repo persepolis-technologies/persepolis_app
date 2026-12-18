@@ -93,6 +93,7 @@ type Report =
  record {
    bestDifficulty: nat;
    btcAddress: text;
+   deviceCount: opt nat;
    hashrateHs: nat;
    name: text;
    sessionId: opt text;
@@ -144,6 +145,7 @@ type MinerView =
    active: bool;
    bestDifficulty: nat;
    btcAddress: text;
+   deviceCount: nat;
    firstSeen: int;
    hashrateHs: nat;
    lastSeen: int;

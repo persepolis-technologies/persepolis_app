@@ -58,6 +58,29 @@ describe('pool queries', () => {
     expect(await actor().hashrateHistory(ADDRESS, 'missing', [])).toEqual([]);
   });
 
+  it('counts every session behind one name', async () => {
+    actor().setIdentity(alice);
+    await actor().submitReports([
+      report({ name: 'cgminer', hashrateHs: 6_000_000_000_000n, deviceCount: [3n] }),
+    ]);
+
+    const miner = (await actor().getMiner(ADDRESS, 'cgminer'))[0];
+    expect(miner?.deviceCount).toBe(3n);
+    expect((await actor().poolStats()).activeMinerCount).toBe(3n);
+    expect((await actor().addressStats(ADDRESS)).minerCount).toBe(3n);
+
+    const missing = await actor().submitReports([
+      report({ name: 'cgminer', hashrateHs: 1n }),
+    ]);
+    expect(missing).toMatchObject({ ok: { accepted: 1n } });
+    expect((await actor().getMiner(ADDRESS, 'cgminer'))[0]?.deviceCount).toBe(1n);
+
+    expect(await actor().submitReports([
+      report({ name: 'cgminer', hashrateHs: 1n, deviceCount: [0n] }),
+    ])).toMatchObject({ ok: { accepted: 1n } });
+    expect((await actor().getMiner(ADDRESS, 'cgminer'))[0]?.deviceCount).toBe(1n);
+  });
+
   it('keeps the highest difficulty seen for a worker', async () => {
     actor().setIdentity(alice);
 

@@ -5,6 +5,8 @@ module {
   public let maxSamples = 43_200;
   /// Reports accepted in one update. An Umbrel pushes each worker once a minute.
   public let maxReports = 100;
+  /// Sessions one address and name may report. A home pool stays well under this.
+  public let maxDeviceCount = 100;
   /// Found blocks accepted in one update. A home pool finds these rarely.
   public let maxBlocks = 100;
   /// Height 0 is not a block a pool can find.

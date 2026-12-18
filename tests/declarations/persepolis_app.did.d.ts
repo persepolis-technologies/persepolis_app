@@ -97,6 +97,7 @@ export interface MinerView {
   'sessionStartedAt' : [] | [bigint],
   'bestDifficulty' : bigint,
   'owner' : Principal,
+  'deviceCount' : bigint,
   'name' : string,
   'hashrateHs' : bigint,
   'btcAddress' : string,
@@ -144,6 +145,7 @@ export interface PoolStats {
 export interface Report {
   'sessionStartedAt' : [] | [bigint],
   'bestDifficulty' : bigint,
+  'deviceCount' : [] | [bigint],
   'name' : string,
   'hashrateHs' : bigint,
   'btcAddress' : string,

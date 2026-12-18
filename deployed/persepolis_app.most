@@ -32,9 +32,23 @@ type AuditEntry__531976860 =
     reason : Text;
     target : {#canister; #miner : {btcAddress : Text; name : Text}}
   };
+type AuditEntry__626632691 =
+  {
+    action : {#pause; #remove; #resume};
+    at : Int;
+    by : Principal;
+    reason : Text;
+    target : {#canister; #miner : {btcAddress : Text; name : Text}}
+  };
 type AuditTarget__429405124 =
   {#canister; #miner : {btcAddress : Text; name : Text}};
 type Control__1061504604 =
+  {
+    var canisterPaused : Bool;
+    var owner : ?Principal;
+    var ownerRecorded : Bool
+  };
+type Control__18654160 =
   {
     var canisterPaused : Bool;
     var owner : ?Principal;
@@ -73,11 +87,21 @@ type FoundBlock__397977202 =
     name : Text;
     sessionId : ?Text
   };
+type FoundBlock__399857644 =
+  {
+    btcAddress : Text;
+    foundAt : Int;
+    height : Nat;
+    name : Text;
+    sessionId : ?Text
+  };
 type HashratePoint__135843936 = {at : Int; hashrateHs : Nat};
 type HashratePoint__166665067 = {at : Int; hashrateHs : Nat};
+type HashratePoint__418195744 = {at : Int; hashrateHs : Nat};
 type HashratePoint__486134394 = {at : Int; hashrateHs : Nat};
 type HashratePoint__909982804 = {at : Int; hashrateHs : Nat};
 type IntentStatus__366202583 = {#expired; #failed : Text; #ok; #pending};
+type IntentStatus__404807384 = {#expired; #failed : Text; #ok; #pending};
 type IntentStatus__768084674 = {#expired; #failed : Text; #ok; #pending};
 type Intent__449164330 =
   {
@@ -89,6 +113,17 @@ type Intent__449164330 =
     owner : Principal;
     requester : Principal;
     var status : IntentStatus__366202583
+  };
+type Intent__724221925 =
+  {
+    btcAddress : Text;
+    createdAt : Int;
+    expiresAt : Int;
+    id : Nat;
+    name : Text;
+    owner : Principal;
+    requester : Principal;
+    var status : IntentStatus__404807384
   };
 type Intent__908840709 =
   {
@@ -115,6 +150,7 @@ type MinerKey__169541119 = {btcAddress : Text; name : Text};
 type MinerKey__287570439 = {btcAddress : Text; name : Text};
 type MinerKey__349341984 = {btcAddress : Text; name : Text};
 type MinerKey__69495110 = {btcAddress : Text; name : Text};
+type MinerKey__870889411 = {btcAddress : Text; name : Text};
 type Miner__127841591 =
   {
     var bestDifficulty : Nat;
@@ -143,10 +179,26 @@ type Miner__419954511 =
     var sessionStartedAt : ?Int;
     var userAgent : ?Text
   };
+type Miner__504308204 =
+  {
+    var bestDifficulty : Nat;
+    btcAddress : Text;
+    var deviceCount : Nat;
+    firstSeen : Int;
+    var hashrateHs : Nat;
+    var lastSeen : Int;
+    name : Text;
+    owner : Principal;
+    samples : Queue__782403922<HashratePoint__418195744>;
+    var sessionId : ?Text;
+    var sessionStartedAt : ?Int;
+    var userAgent : ?Text
+  };
 type Miner__617031084 =
   {
     var bestDifficulty : Nat;
     btcAddress : Text;
+    var deviceCount : Nat;
     firstSeen : Int;
     var hashrateHs : Nat;
     var lastSeen : Int;
@@ -184,6 +236,18 @@ type NewActor__1010922736 =
     miners : Map__325781230<MinerKey__349341984, Miner__856668370>;
     pausedMiners : Set__249752502<MinerKey__349341984>;
     remote : Remote__306945874
+  };
+type NewActor__339879396 =
+  {
+    admins : Set__249752502<Principal>;
+    auditLog : Queue__782403922<AuditEntry__626632691>;
+    blocks : Map__325781230<Nat, FoundBlock__399857644>;
+    control : Control__18654160;
+    controllers : Map__325781230<Principal, [Principal]>;
+    intents : Map__325781230<MinerKey__870889411, Intent__724221925>;
+    miners : Map__325781230<MinerKey__870889411, Miner__504308204>;
+    pausedMiners : Set__249752502<MinerKey__870889411>;
+    remote : Remote__794126548
   };
 type NewActor__352659581 =
   {
@@ -226,6 +290,18 @@ type OldActor__423190222 =
     pausedMiners : Set__249752502<MinerKey__287570439>
   };
 type OldActor__706616101 = {};
+type OldActor__797861612 =
+  {
+    admins : Set__249752502<Principal>;
+    auditLog : Queue__782403922<AuditEntry__626632691>;
+    blocks : Map__325781230<Nat, FoundBlock__399857644>;
+    control : Control__18654160;
+    controllers : Map__325781230<Principal, [Principal]>;
+    intents : Map__325781230<MinerKey__870889411, Intent__724221925>;
+    miners : Map__325781230<MinerKey__870889411, OldMiner__796131256>;
+    pausedMiners : Set__249752502<MinerKey__870889411>;
+    remote : Remote__794126548
+  };
 type OldActor__836369336 =
   {
     admins : Set__249752502<Principal>;
@@ -235,6 +311,20 @@ type OldActor__836369336 =
     miners : Map__325781230<MinerKey__349341984, Miner__856668370>;
     pausedMiners : Set__249752502<MinerKey__349341984>
   };
+type OldMiner__796131256 =
+  {
+    var bestDifficulty : Nat;
+    btcAddress : Text;
+    firstSeen : Int;
+    var hashrateHs : Nat;
+    var lastSeen : Int;
+    name : Text;
+    owner : Principal;
+    samples : Queue__782403922<HashratePoint__418195744>;
+    var sessionId : ?Text;
+    var sessionStartedAt : ?Int;
+    var userAgent : ?Text
+  };
 type Queue__74118042<T> =
   {
     var back : ?Node__554844541<T>;
@@ -243,13 +333,15 @@ type Queue__74118042<T> =
   };
 type Queue__782403922<T> = Queue__74118042<T>;
 type Remote__306945874 = {var nextIntentId : Nat};
+type Remote__794126548 = {var nextIntentId : Nat};
 type Set__249752502<T> = Set__823190936<T>;
 type Set__823190936<T> =
   {var root : Node__876482753<T>; var size : Nat__428897543};
 {
   "20261201_205300" : (_old : OldActor__706616101) -> NewActor__352659581;
   "20261204_190000" : (old : OldActor__423190222) -> NewActor__711007147;
-  "20261218_164500" : (old : OldActor__836369336) -> NewActor__1010922736
+  "20261218_164500" : (old : OldActor__836369336) -> NewActor__1010922736;
+  "20261218_223000" : (old : OldActor__797861612) -> NewActor__339879396
 }
 actor  {
   stable admins :

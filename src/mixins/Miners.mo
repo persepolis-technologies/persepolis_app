@@ -73,6 +73,7 @@ mixin (
         );
         miner.lastSeen := now;
         miner.hashrateHs := report.hashrateHs;
+        miner.deviceCount := report.deviceCount;
         Samples.recordSample(miner.samples, now, report.hashrateHs);
       };
       case null {
@@ -91,6 +92,7 @@ mixin (
             firstSeen = now;
             var lastSeen = now;
             var hashrateHs = report.hashrateHs;
+            var deviceCount = report.deviceCount;
             samples;
           },
         );
@@ -111,6 +113,7 @@ mixin (
     sessionStartedAt = miner.sessionStartedAt;
     bestDifficulty = publishedDifficulty(miner.bestDifficulty);
     hashrateHs = miner.hashrateHs;
+    deviceCount = miner.deviceCount;
     active = isActive(miner.lastSeen, now);
     paused = pausedMiners.contains({
       btcAddress = miner.btcAddress;
@@ -329,10 +332,10 @@ mixin (
       if (not Samples.withinRetention(miner.lastSeen, now)) {
         continue;
       };
-      minerCount += 1;
+      minerCount += miner.deviceCount;
       addresses.add(miner.btcAddress);
       if (isActive(miner.lastSeen, now)) {
-        activeMinerCount += 1;
+        activeMinerCount += miner.deviceCount;
         totalHashrateHs += miner.hashrateHs;
       };
     };
@@ -355,10 +358,10 @@ mixin (
     var bestDifficulty = 0;
     for ((_, miner) in miners.entries()) {
       if (miner.btcAddress == wanted and Samples.withinRetention(miner.lastSeen, now)) {
-        minerCount += 1;
+        minerCount += miner.deviceCount;
         bestDifficulty := Nat.max(bestDifficulty, publishedDifficulty(miner.bestDifficulty));
         if (isActive(miner.lastSeen, now)) {
-          activeMinerCount += 1;
+          activeMinerCount += miner.deviceCount;
           totalHashrateHs += miner.hashrateHs;
         };
       };

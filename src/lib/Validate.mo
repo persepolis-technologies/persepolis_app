@@ -1,3 +1,4 @@
+import Nat "mo:core/Nat";
 import Text "mo:core/Text";
 import BtcAddress "BtcAddress";
 import Limits "../limits";
@@ -24,6 +25,7 @@ module {
     userAgent : ?Text;
     sessionId : ?Text;
     sessionStartedAt : ?Int;
+    deviceCount : Nat;
   };
 
   func allowed(text : Text, alphabet : Text) : Bool {
@@ -101,6 +103,11 @@ module {
       case (#ok(value)) value;
     };
 
+    let deviceCount = switch (report.deviceCount) {
+      case (null or (?0)) 1;
+      case (?count) Nat.min(count, Limits.maxDeviceCount);
+    };
+
     let sessionStartedAt = switch (report.sessionStartedAt) {
       case null { null };
       case (?started) {
@@ -119,6 +126,7 @@ module {
       userAgent;
       sessionId;
       sessionStartedAt;
+      deviceCount;
     });
   };
 

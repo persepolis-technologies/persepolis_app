@@ -13,7 +13,7 @@ Hashrate is hashes per second, the same unit as Public Pool's `workers[].hashRat
 | `getMiners` | query | Every stored miner, ordered by address then name. Each entry includes the name, hashrate, whether it was heard from in the last three minutes, and whether an admin has paused it. |
 | `getMiner` | query | One miner by Bitcoin address and name, including whether it is paused. Empty if that worker is unknown or older than 30 days. |
 | `hashrateHistory` | query | That miner's chart. Pass `since` to start later than the 30-day window. |
-| `poolStats` | query | Miner count, how many are live, address count, the live hashrate total, and whether the canister is paused. |
+| `poolStats` | query | Miner count, how many are live, address count, the live hashrate total, and whether the canister is paused. The miner counts add up the sessions behind each name. |
 | `getBlocks` | query | Every stored Bitcoin block, newest height first. |
 | `getBlocksByAddress` | query | The blocks found by one Bitcoin address, newest height first. |
 | `addressStats` | query | The same totals for one Bitcoin address, plus the best difficulty seen there. |
@@ -47,12 +47,15 @@ type Report = record {
   userAgent : opt text;
   sessionId : opt text;
   sessionStartedAt : opt int;
+  deviceCount : opt nat;
 };
 ```
 
 `name` is the worker name from the pool, such as `bitaxe` or `nano3s`. Public Pool stores `worker` when the miner did not set one, and shows the device name on its own page. The Umbrel sends that device name in that case, such as `cgminer`. It is 1 to 64 characters from `A-Z`, `a-z`, `0-9`, and `._:-`. The name and the Bitcoin address together identify the miner. The caller principal owns that miner; a different caller cannot update it. An anonymous caller is rejected.
 
 `btcAddress` is a mainnet address: bech32 (`bc1q`), bech32m (`bc1p`), or base58 (`1` or `3`). Bech32 is stored in lowercase, so `BC1Q...` and `bc1q...` are the same miner. Base58 keeps its original case. A batch that repeats an address and name is rejected, and so is an empty batch.
+
+`deviceCount` is how many pool sessions share this address and name. Several miners that kept the default worker name are one row, and this count is how many of them are hashing. Null or zero, from an older Umbrel, means one. A count above 100 is stored as 100.
 
 `bestDifficulty` is the worker's best share, floored. The canister keeps the highest value it has seen, up to `2^128 - 1`. The field stays `nat`. `sessionStartedAt`, when sent, is the pool's session start in nanoseconds, from the Bitcoin genesis block through one day after canister time. `userAgent` and `sessionId` are optional. A user agent may also contain space, `/`, `+`, and parentheses. A session id uses the same characters as a name. Control characters and HTML are rejected.
 

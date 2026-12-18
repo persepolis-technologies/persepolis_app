@@ -93,6 +93,7 @@ export const idlFactory = ({ IDL }) => {
     'sessionStartedAt' : IDL.Opt(IDL.Int),
     'bestDifficulty' : IDL.Nat,
     'owner' : IDL.Principal,
+    'deviceCount' : IDL.Nat,
     'name' : IDL.Text,
     'hashrateHs' : IDL.Nat,
     'btcAddress' : IDL.Text,
@@ -159,6 +160,7 @@ export const idlFactory = ({ IDL }) => {
   const Report = IDL.Record({
     'sessionStartedAt' : IDL.Opt(IDL.Int),
     'bestDifficulty' : IDL.Nat,
+    'deviceCount' : IDL.Opt(IDL.Nat),
     'name' : IDL.Text,
     'hashrateHs' : IDL.Nat,
     'btcAddress' : IDL.Text,

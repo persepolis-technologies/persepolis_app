@@ -19,6 +19,8 @@ module {
     firstSeen : Int;
     var lastSeen : Int;
     var hashrateHs : Nat;
+    /// How many pool sessions share this address and name. One when the push omitted the count.
+    var deviceCount : Nat;
     samples : Queue.Queue<HashratePoint>;
   };
 
@@ -39,6 +41,8 @@ module {
     userAgent : ?Text;
     sessionId : ?Text;
     sessionStartedAt : ?Int;
+    /// Sessions behind this name. Null from an older Umbrel means one.
+    deviceCount : ?Nat;
   };
 
   /// One Bitcoin block a Public Pool worker found.
@@ -191,6 +195,7 @@ module {
     sessionStartedAt : ?Int;
     bestDifficulty : Nat;
     hashrateHs : Nat;
+    deviceCount : Nat;
     active : Bool;
     /// True when an admin has paused this worker. A paused worker rejects new pushes.
     paused : Bool;
