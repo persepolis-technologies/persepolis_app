@@ -22,11 +22,11 @@ Hashrate is hashes per second, the same unit as Public Pool's `workers[].hashRat
 | `pauseCanister` | update | Admin. Pause or resume every push. Requires a reason. Queries still answer. |
 | `getAdmins` | query | Admin. The admin principals. Anyone else gets `notAdmin`. |
 | `getAuditLog` | query | Admin. Who paused, resumed, or removed, when, and why. |
-| `setControllers` | update | Umbrel. Replace the id.ai principals that may reboot miners this caller owns. At most 8. An empty list clears pairing. |
+| `setControllers` | update | Umbrel. Replace the id.ai principals that may reboot miners this caller owns. At most 8. An empty list clears pairing. A pending reboot from a User ID that is no longer paired is marked failed. |
 | `getControllers` | query | The caller's paired principals. |
 | `canControl` | query | True when the caller is paired for that miner. |
 | `enqueueReboot` | update | Paired principal. Queue one reboot for a miner. |
-| `pullIntents` | update | Owning Umbrel. Pending reboots for miners this caller owns. |
+| `pullIntents` | query | Owning Umbrel. Pending reboots for miners this caller owns. Expired requests and requests from a User ID that is no longer paired are left out. This read does not change stored state. |
 | `ackIntent` | update | Owning Umbrel. Record whether the reboot succeeded. |
 | `getIntent` | query | Latest reboot for that miner, visible to the owner, the requester, or a paired principal. |
 

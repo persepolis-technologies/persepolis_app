@@ -233,7 +233,7 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'poolStats' : IDL.Func([], [PoolStats], ['query']),
-    'pullIntents' : IDL.Func([], [IDL.Vec(IntentView)], []),
+    'pullIntents' : IDL.Func([], [IDL.Vec(IntentView)], ['query']),
     'removeMiner' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [Result_3], []),
     'setControllers' : IDL.Func([IDL.Vec(IDL.Principal)], [Result_2], []),
     'submitBlocks' : IDL.Func([IDL.Vec(BlockReport)], [Result_1], []),

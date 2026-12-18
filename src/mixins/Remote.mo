@@ -45,6 +45,24 @@ mixin (
     };
   };
 
+  // pullIntents is a query, so it cannot record this. Do it when pairing changes
+  // or when a new reboot would otherwise be refused as busy.
+  func dropUnpaired(intent : Types.Intent) {
+    switch (intent.status) {
+      case (#pending) {
+        if (not listed(intent.owner, intent.requester)) {
+          intent.status := #failed("pairing removed");
+        };
+      };
+      case (_) {};
+    };
+  };
+
+  func settle(intent : Types.Intent, now : Int) {
+    expire(intent, now);
+    dropUnpaired(intent);
+  };
+
   func viewStatus(intent : Types.Intent, now : Int) : Types.IntentStatus {
     switch (intent.status) {
       case (#pending) {
@@ -84,6 +102,12 @@ mixin (
     controllers.remove(caller);
     if (principals.size() > 0) {
       controllers.add(caller, principals);
+    };
+    let now = Time.now();
+    for ((_, intent) in intents.entries()) {
+      if (intent.owner == caller) {
+        settle(intent, now);
+      };
     };
     #ok(());
   };
@@ -127,7 +151,7 @@ mixin (
         };
         switch (intents.get(key)) {
           case (?existing) {
-            expire(existing, now);
+            settle(existing, now);
             switch (existing.status) {
               case (#pending) return #err(#busy);
               case (_) intents.remove(key);
@@ -152,21 +176,18 @@ mixin (
     };
   };
 
-  public shared ({ caller }) func pullIntents() : async [Types.IntentView] {
+  public shared query ({ caller }) func pullIntents() : async [Types.IntentView] {
     if (caller.isAnonymous()) {
       return [];
     };
     let now = Time.now();
     let views = List.empty<Types.IntentView>();
     for ((_, intent) in intents.entries()) {
-      expire(intent, now);
       if (intent.owner != caller) continue;
-      switch (intent.status) {
+      switch (viewStatus(intent, now)) {
         case (#pending) {
           if (listed(intent.owner, intent.requester)) {
             views.add(intentView(intent, now));
-          } else {
-            intent.status := #failed("pairing removed");
           };
         };
         case (_) {};
@@ -192,7 +213,7 @@ mixin (
       if (intent.owner != caller) {
         return #err(#notOwner);
       };
-      expire(intent, now);
+      settle(intent, now);
       switch (intent.status) {
         case (#pending) {
           intent.status := switch (result) {

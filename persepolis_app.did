@@ -128,7 +128,7 @@ type Persepolis =
    pauseMiner: (btcAddress: text, name: text, action: Pause, reason: 
     text) -> (Result_3);
    poolStats: () -> (PoolStats) query;
-   pullIntents: () -> (vec IntentView);
+   pullIntents: () -> (vec IntentView) query;
    removeMiner: (btcAddress: text, name: text, reason: text) -> (Result_3);
    setControllers: (principals: vec principal) -> (Result_2);
    submitBlocks: (reports: vec BlockReport) -> (Result_1);

@@ -169,5 +169,20 @@ describe('remote reboot', () => {
     expect(await actor().getIntent(ADDRESS, 'bitaxe')).toEqual([
       expect.objectContaining({ status: { failed: 'pairing removed' } }),
     ]);
+
+    actor().setIdentity(umbrel);
+    await actor().setControllers([alice.getPrincipal(), bob.getPrincipal()]);
+    actor().setIdentity(alice);
+    const queuedAgain = await actor().enqueueReboot(ADDRESS, 'bitaxe');
+    expect(queuedAgain).toMatchObject({ ok: { status: { pending: null } } });
+
+    actor().setIdentity(umbrel);
+    await actor().setControllers([bob.getPrincipal()]);
+    actor().setIdentity(umbrel);
+    expect(await actor().pullIntents()).toEqual([]);
+    actor().setIdentity(bob);
+    expect(await actor().enqueueReboot(ADDRESS, 'bitaxe')).toMatchObject({
+      ok: { status: { pending: null } },
+    });
   });
 });
