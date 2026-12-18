@@ -35,4 +35,10 @@ module {
   public let maxReasonChars = 256;
   /// Oldest audit entries are dropped after this.
   public let maxAuditEntries = 100;
+  /// id.ai principals one Umbrel may pair for remote reboot.
+  public let maxControllers = 8;
+  /// A reboot intent expires if the Umbrel has not finished it.
+  public let intentTtlNs = 900_000_000_000; // 15 minutes
+  /// Ack reason from the Umbrel after a reboot attempt.
+  public let maxIntentReasonChars = 256;
 };

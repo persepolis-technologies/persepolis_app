@@ -30,19 +30,34 @@ type SubmitBlocksError =
    tooManyBlocks;
    unknownAddress: record {index: nat;};
  };
-type Result_4 = 
+type Result_7 = 
+ variant {
+   err: AckError;
+   ok: IntentView;
+ };
+type Result_6 = 
+ variant {
+   err: EnqueueError;
+   ok: IntentView;
+ };
+type Result_5 = 
  variant {
    err: AdminError;
    ok: vec principal;
  };
-type Result_3 = 
+type Result_4 = 
  variant {
    err: AdminError;
    ok: vec AuditEntry;
  };
-type Result_2 = 
+type Result_3 = 
  variant {
    err: AdminError;
+   ok;
+ };
+type Result_2 = 
+ variant {
+   err: ControllerError;
    ok;
  };
 type Result_1 = 
@@ -95,20 +110,27 @@ type PoolStats =
  };
 type Persepolis = 
  service {
+   ackIntent: (id: nat, result: AckResult) -> (Result_7);
    addressStats: (btcAddress: text) -> (AddressStats) query;
-   getAdmins: () -> (Result_4) query;
-   getAuditLog: () -> (Result_3) query;
+   canControl: (btcAddress: text, name: text) -> (bool) query;
+   enqueueReboot: (btcAddress: text, name: text) -> (Result_6);
+   getAdmins: () -> (Result_5) query;
+   getAuditLog: () -> (Result_4) query;
    getBlocks: () -> (vec BlockView) query;
    getBlocksByAddress: (btcAddress: text) -> (vec BlockView) query;
+   getControllers: () -> (vec principal) query;
+   getIntent: (btcAddress: text, name: text) -> (opt IntentView) query;
    getMiner: (btcAddress: text, name: text) -> (opt MinerView) query;
    getMiners: () -> (vec MinerView) query;
    hashrateHistory: (btcAddress: text, name: text, since: opt int) ->
     (opt vec HashratePoint) query;
-   pauseCanister: (action: Pause, reason: text) -> (Result_2);
+   pauseCanister: (action: Pause, reason: text) -> (Result_3);
    pauseMiner: (btcAddress: text, name: text, action: Pause, reason: 
-    text) -> (Result_2);
+    text) -> (Result_3);
    poolStats: () -> (PoolStats) query;
-   removeMiner: (btcAddress: text, name: text, reason: text) -> (Result_2);
+   pullIntents: () -> (vec IntentView);
+   removeMiner: (btcAddress: text, name: text, reason: text) -> (Result_3);
+   setControllers: (principals: vec principal) -> (Result_2);
    submitBlocks: (reports: vec BlockReport) -> (Result_1);
    submitReports: (reports: vec Report) -> (Result);
  };
@@ -132,10 +154,41 @@ type MinerView =
    sessionStartedAt: opt int;
    userAgent: opt text;
  };
+type IntentView = 
+ record {
+   btcAddress: text;
+   createdAt: int;
+   expiresAt: int;
+   id: nat;
+   name: text;
+   requester: principal;
+   status: IntentStatus;
+ };
+type IntentStatus = 
+ variant {
+   expired;
+   failed: text;
+   ok;
+   pending;
+ };
 type HashratePoint = 
  record {
    at: int;
    hashrateHs: nat;
+ };
+type EnqueueError = 
+ variant {
+   anonymous;
+   busy;
+   notController;
+   unknownMiner;
+ };
+type ControllerError = 
+ variant {
+   anonymous;
+   anonymousController;
+   duplicateController;
+   tooManyControllers;
  };
 type BlockView = 
  record {
@@ -204,5 +257,19 @@ type AddressStats =
    btcAddress: text;
    minerCount: nat;
    totalHashrateHs: nat;
+ };
+type AckResult = 
+ variant {
+   failed: text;
+   ok;
+ };
+type AckError = 
+ variant {
+   anonymous;
+   emptyReason;
+   notOwner;
+   notPending;
+   reasonTooLong;
+   unknownIntent;
  };
 service : () -> Persepolis

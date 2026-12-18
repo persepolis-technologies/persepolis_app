@@ -22,6 +22,13 @@ Hashrate is hashes per second, the same unit as Public Pool's `workers[].hashRat
 | `pauseCanister` | update | Admin. Pause or resume every push. Requires a reason. Queries still answer. |
 | `getAdmins` | query | Admin. The admin principals. Anyone else gets `notAdmin`. |
 | `getAuditLog` | query | Admin. Who paused, resumed, or removed, when, and why. |
+| `setControllers` | update | Umbrel. Replace the id.ai principals that may reboot miners this caller owns. At most 8. An empty list clears pairing. |
+| `getControllers` | query | The caller's paired principals. |
+| `canControl` | query | True when the caller is paired for that miner. |
+| `enqueueReboot` | update | Paired principal. Queue one reboot for a miner. |
+| `pullIntents` | update | Owning Umbrel. Pending reboots for miners this caller owns. |
+| `ackIntent` | update | Owning Umbrel. Record whether the reboot succeeded. |
+| `getIntent` | query | Latest reboot for that miner, visible to the owner, the requester, or a paired principal. |
 
 The interface is [`persepolis_app.did`](./persepolis_app.did).
 
@@ -264,7 +271,7 @@ icp network start -d
 icp deploy
 ```
 
-`icp deploy` upgrades a canister that is already installed. The upgrade keeps miners, found blocks, admins, pause flags, the owner, and the audit log. After it finishes, read `poolStats` and `getMiners` and confirm the counts you expect are still there. The same command with `-e ic` upgrades the live canister.
+`icp deploy` upgrades a canister that is already installed. The upgrade keeps miners, found blocks, admins, pause flags, the owner, the audit log, paired controllers, and reboot intents. After it finishes, read `poolStats` and `getMiners` and confirm the counts you expect are still there. The same command with `-e ic` upgrades the live canister.
 
 `--mode reinstall` wipes that state and installs from empty. Use it on a local canister while there is nothing to keep, or in the rare case where you mean to throw the pool away. Leave it alone once real miners are reporting.
 
@@ -326,7 +333,7 @@ icp network stop
 
 ## Tests
 
-`npm test` runs Jest. Global setup runs `icp build`, then the suites install that wasm in PocketIC. PocketIC comes from the `@dfinity/pic` install. The suites cover report validation, found blocks, pool queries, the 30-day window, a push from 1,000 separate callers, and the admin pause, remove, and audit log.
+`npm test` runs Jest. Global setup runs `icp build`, then the suites install that wasm in PocketIC. PocketIC comes from the `@dfinity/pic` install. The suites cover report validation, found blocks, pool queries, the 30-day window, a push from 1,000 separate callers, the admin pause, remove, and audit log, and paired reboot intents.
 
 ## Editor
 

@@ -10,6 +10,14 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export type AckError = { 'unknownIntent' : null } |
+  { 'reasonTooLong' : null } |
+  { 'anonymous' : null } |
+  { 'emptyReason' : null } |
+  { 'notOwner' : null } |
+  { 'notPending' : null };
+export type AckResult = { 'ok' : null } |
+  { 'failed' : string };
 export interface AddressStats {
   'totalHashrateHs' : bigint,
   'bestDifficulty' : bigint,
@@ -61,7 +69,28 @@ export interface BlockView {
   'btcAddress' : string,
   'sessionId' : [] | [string],
 }
+export type ControllerError = { 'tooManyControllers' : null } |
+  { 'duplicateController' : null } |
+  { 'anonymous' : null } |
+  { 'anonymousController' : null };
+export type EnqueueError = { 'unknownMiner' : null } |
+  { 'busy' : null } |
+  { 'anonymous' : null } |
+  { 'notController' : null };
 export interface HashratePoint { 'at' : bigint, 'hashrateHs' : bigint }
+export type IntentStatus = { 'ok' : null } |
+  { 'expired' : null } |
+  { 'pending' : null } |
+  { 'failed' : string };
+export interface IntentView {
+  'id' : bigint,
+  'status' : IntentStatus,
+  'requester' : Principal,
+  'expiresAt' : bigint,
+  'name' : string,
+  'createdAt' : bigint,
+  'btcAddress' : string,
+}
 export interface MinerView {
   'firstSeen' : bigint,
   'active' : boolean,
@@ -79,21 +108,28 @@ export interface MinerView {
 export type Pause = { 'resume' : null } |
   { 'pause' : null };
 export interface Persepolis {
+  'ackIntent' : ActorMethod<[bigint, AckResult], Result_7>,
   'addressStats' : ActorMethod<[string], AddressStats>,
-  'getAdmins' : ActorMethod<[], Result_4>,
-  'getAuditLog' : ActorMethod<[], Result_3>,
+  'canControl' : ActorMethod<[string, string], boolean>,
+  'enqueueReboot' : ActorMethod<[string, string], Result_6>,
+  'getAdmins' : ActorMethod<[], Result_5>,
+  'getAuditLog' : ActorMethod<[], Result_4>,
   'getBlocks' : ActorMethod<[], Array<BlockView>>,
   'getBlocksByAddress' : ActorMethod<[string], Array<BlockView>>,
+  'getControllers' : ActorMethod<[], Array<Principal>>,
+  'getIntent' : ActorMethod<[string, string], [] | [IntentView]>,
   'getMiner' : ActorMethod<[string, string], [] | [MinerView]>,
   'getMiners' : ActorMethod<[], Array<MinerView>>,
   'hashrateHistory' : ActorMethod<
     [string, string, [] | [bigint]],
     [] | [Array<HashratePoint>]
   >,
-  'pauseCanister' : ActorMethod<[Pause, string], Result_2>,
-  'pauseMiner' : ActorMethod<[string, string, Pause, string], Result_2>,
+  'pauseCanister' : ActorMethod<[Pause, string], Result_3>,
+  'pauseMiner' : ActorMethod<[string, string, Pause, string], Result_3>,
   'poolStats' : ActorMethod<[], PoolStats>,
-  'removeMiner' : ActorMethod<[string, string, string], Result_2>,
+  'pullIntents' : ActorMethod<[], Array<IntentView>>,
+  'removeMiner' : ActorMethod<[string, string, string], Result_3>,
+  'setControllers' : ActorMethod<[Array<Principal>], Result_2>,
   'submitBlocks' : ActorMethod<[Array<BlockReport>], Result_1>,
   'submitReports' : ActorMethod<[Array<Report>], Result>,
 }
@@ -135,11 +171,17 @@ export type Result = { 'ok' : SubmitReceipt } |
 export type Result_1 = { 'ok' : SubmitReceipt } |
   { 'err' : SubmitBlocksError };
 export type Result_2 = { 'ok' : null } |
+  { 'err' : ControllerError };
+export type Result_3 = { 'ok' : null } |
   { 'err' : AdminError };
-export type Result_3 = { 'ok' : Array<AuditEntry> } |
+export type Result_4 = { 'ok' : Array<AuditEntry> } |
   { 'err' : AdminError };
-export type Result_4 = { 'ok' : Array<Principal> } |
+export type Result_5 = { 'ok' : Array<Principal> } |
   { 'err' : AdminError };
+export type Result_6 = { 'ok' : IntentView } |
+  { 'err' : EnqueueError };
+export type Result_7 = { 'ok' : IntentView } |
+  { 'err' : AckError };
 export type SubmitBlocksError = { 'canisterPaused' : null } |
   { 'emptyBatch' : null } |
   { 'unknownAddress' : { 'index' : bigint } } |

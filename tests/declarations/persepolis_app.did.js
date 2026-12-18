@@ -9,6 +9,31 @@
 import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
+  const AckResult = IDL.Variant({ 'ok' : IDL.Null, 'failed' : IDL.Text });
+  const IntentStatus = IDL.Variant({
+    'ok' : IDL.Null,
+    'expired' : IDL.Null,
+    'pending' : IDL.Null,
+    'failed' : IDL.Text,
+  });
+  const IntentView = IDL.Record({
+    'id' : IDL.Nat,
+    'status' : IntentStatus,
+    'requester' : IDL.Principal,
+    'expiresAt' : IDL.Int,
+    'name' : IDL.Text,
+    'createdAt' : IDL.Int,
+    'btcAddress' : IDL.Text,
+  });
+  const AckError = IDL.Variant({
+    'unknownIntent' : IDL.Null,
+    'reasonTooLong' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'emptyReason' : IDL.Null,
+    'notOwner' : IDL.Null,
+    'notPending' : IDL.Null,
+  });
+  const Result_7 = IDL.Variant({ 'ok' : IntentView, 'err' : AckError });
   const AddressStats = IDL.Record({
     'totalHashrateHs' : IDL.Nat,
     'bestDifficulty' : IDL.Nat,
@@ -17,6 +42,13 @@ export const idlFactory = ({ IDL }) => {
     'minerCount' : IDL.Nat,
     'activeMinerCount' : IDL.Nat,
   });
+  const EnqueueError = IDL.Variant({
+    'unknownMiner' : IDL.Null,
+    'busy' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'notController' : IDL.Null,
+  });
+  const Result_6 = IDL.Variant({ 'ok' : IntentView, 'err' : EnqueueError });
   const AdminError = IDL.Variant({
     'unknownMiner' : IDL.Null,
     'reasonTooLong' : IDL.Null,
@@ -24,7 +56,7 @@ export const idlFactory = ({ IDL }) => {
     'emptyReason' : IDL.Null,
     'notOwner' : IDL.Null,
   });
-  const Result_4 = IDL.Variant({
+  const Result_5 = IDL.Variant({
     'ok' : IDL.Vec(IDL.Principal),
     'err' : AdminError,
   });
@@ -44,7 +76,7 @@ export const idlFactory = ({ IDL }) => {
     'target' : AuditTarget,
     'reason' : IDL.Text,
   });
-  const Result_3 = IDL.Variant({
+  const Result_4 = IDL.Variant({
     'ok' : IDL.Vec(AuditEntry),
     'err' : AdminError,
   });
@@ -71,7 +103,7 @@ export const idlFactory = ({ IDL }) => {
   });
   const HashratePoint = IDL.Record({ 'at' : IDL.Int, 'hashrateHs' : IDL.Nat });
   const Pause = IDL.Variant({ 'resume' : IDL.Null, 'pause' : IDL.Null });
-  const Result_2 = IDL.Variant({ 'ok' : IDL.Null, 'err' : AdminError });
+  const Result_3 = IDL.Variant({ 'ok' : IDL.Null, 'err' : AdminError });
   const PoolStats = IDL.Record({
     'totalHashrateHs' : IDL.Nat,
     'asOf' : IDL.Int,
@@ -80,6 +112,13 @@ export const idlFactory = ({ IDL }) => {
     'activeMinerCount' : IDL.Nat,
     'paused' : IDL.Bool,
   });
+  const ControllerError = IDL.Variant({
+    'tooManyControllers' : IDL.Null,
+    'duplicateController' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'anonymousController' : IDL.Null,
+  });
+  const Result_2 = IDL.Variant({ 'ok' : IDL.Null, 'err' : ControllerError });
   const BlockReport = IDL.Record({
     'height' : IDL.Nat,
     'name' : IDL.Text,
@@ -158,13 +197,22 @@ export const idlFactory = ({ IDL }) => {
   });
   const Result = IDL.Variant({ 'ok' : SubmitReceipt, 'err' : SubmitError });
   const Persepolis = IDL.Service({
+    'ackIntent' : IDL.Func([IDL.Nat, AckResult], [Result_7], []),
     'addressStats' : IDL.Func([IDL.Text], [AddressStats], ['query']),
-    'getAdmins' : IDL.Func([], [Result_4], ['query']),
-    'getAuditLog' : IDL.Func([], [Result_3], ['query']),
+    'canControl' : IDL.Func([IDL.Text, IDL.Text], [IDL.Bool], ['query']),
+    'enqueueReboot' : IDL.Func([IDL.Text, IDL.Text], [Result_6], []),
+    'getAdmins' : IDL.Func([], [Result_5], ['query']),
+    'getAuditLog' : IDL.Func([], [Result_4], ['query']),
     'getBlocks' : IDL.Func([], [IDL.Vec(BlockView)], ['query']),
     'getBlocksByAddress' : IDL.Func(
         [IDL.Text],
         [IDL.Vec(BlockView)],
+        ['query'],
+      ),
+    'getControllers' : IDL.Func([], [IDL.Vec(IDL.Principal)], ['query']),
+    'getIntent' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [IDL.Opt(IntentView)],
         ['query'],
       ),
     'getMiner' : IDL.Func(
@@ -178,14 +226,16 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Vec(HashratePoint))],
         ['query'],
       ),
-    'pauseCanister' : IDL.Func([Pause, IDL.Text], [Result_2], []),
+    'pauseCanister' : IDL.Func([Pause, IDL.Text], [Result_3], []),
     'pauseMiner' : IDL.Func(
         [IDL.Text, IDL.Text, Pause, IDL.Text],
-        [Result_2],
+        [Result_3],
         [],
       ),
     'poolStats' : IDL.Func([], [PoolStats], ['query']),
-    'removeMiner' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [Result_2], []),
+    'pullIntents' : IDL.Func([], [IDL.Vec(IntentView)], []),
+    'removeMiner' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [Result_3], []),
+    'setControllers' : IDL.Func([IDL.Vec(IDL.Principal)], [Result_2], []),
     'submitBlocks' : IDL.Func([IDL.Vec(BlockReport)], [Result_1], []),
     'submitReports' : IDL.Func([IDL.Vec(Report)], [Result], []),
   });

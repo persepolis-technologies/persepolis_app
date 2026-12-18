@@ -217,4 +217,64 @@ module {
     bestDifficulty : Nat;
     asOf : Int;
   };
+
+  public type Remote = {
+    var nextIntentId : Nat;
+  };
+
+  public type ControllerError = {
+    #anonymous;
+    #tooManyControllers;
+    #anonymousController;
+    #duplicateController;
+  };
+
+  public type IntentStatus = {
+    #pending;
+    #ok;
+    #failed : Text;
+    #expired;
+  };
+
+  public type Intent = {
+    id : Nat;
+    btcAddress : Text;
+    name : Text;
+    owner : Principal;
+    requester : Principal;
+    createdAt : Int;
+    expiresAt : Int;
+    var status : IntentStatus;
+  };
+
+  public type IntentView = {
+    id : Nat;
+    btcAddress : Text;
+    name : Text;
+    requester : Principal;
+    createdAt : Int;
+    expiresAt : Int;
+    status : IntentStatus;
+  };
+
+  public type EnqueueError = {
+    #anonymous;
+    #unknownMiner;
+    #notController;
+    #busy;
+  };
+
+  public type AckResult = {
+    #ok;
+    #failed : Text;
+  };
+
+  public type AckError = {
+    #anonymous;
+    #unknownIntent;
+    #notOwner;
+    #notPending;
+    #emptyReason;
+    #reasonTooLong;
+  };
 };
